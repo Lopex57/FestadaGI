@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Convite · Festa da Gi</title>
+  <meta property="og:title" content="Festa da Gi">
+  <meta property="og:description" content="Abra o convite no seu celular para entrar na festa.">
+  <style>
+    body { margin: 3rem auto; padding: 1.25rem; max-width: 28rem; font: 1.1rem/1.5 system-ui, sans-serif; color: #361f1c; background: #f7f2e9; }
+    h1 { font-family: Georgia, serif; color: #ac312d; }
+    a { color: #952a27; }
+  </style>
+</head>
+<body>
+  <h1>Festa da Gi</h1>
+  <p id="status">Escolha como entrar na festa.</p>
+  <p><a id="site" href="https://festagiovana2.vercel.app/">Abrir a festa no navegador</a></p>
+  <p><a id="apk" href="https://github.com/Lopex57/FestadaGI/releases/download/android-v1.0.0/Festa-da-Gi.apk">Baixar o aplicativo para Android</a></p>
+  <script>
+    const android = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === "Android";
+    if (android) {
+      document.getElementById("status").textContent = "Se o download não começar, toque em baixar o aplicativo.";
+    }
+    location.replace(document.getElementById(android ? "apk" : "site").href);
+  </script>
+</body>
+</html>
