@@ -183,6 +183,12 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
 .sgi .tx .rec{margin:4px 0 0;font-style:italic}
 .sgi .tx .who{font-size:.8rem;color:var(--muted);font-weight:600;margin-top:4px}
 .sgi .tools{display:flex;flex-direction:column;gap:6px;flex:none}
+.plnum{flex:none;width:26px;font-weight:800;color:var(--accent);font-size:1.1rem;padding-top:4px;text-align:center}
+.plres{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px}
+.plres .sgi{align-items:center;padding:8px}
+.plres .sgi img{width:48px;height:48px}
+.plnote{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.plnote .field{flex:1;min-width:160px}
 .galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
 .galgrid figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--tile);border-radius:18px;padding:12px}
 .galgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:3px solid #fff}
@@ -441,6 +447,14 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
         <span class="note" id="sg-status" role="status"></span>
       </div>
       <div class="sglist" id="sglist"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Playlist da Gi</h2><span class="pill" id="pl-count"></span></div>
+      <p class="note">As músicas que a Gi recomenda. Os convidados veem e ouvem na aba “Playlist da Gi”, mas não podem adicionar, mudar nem remover nada.</p>
+      <input class="field" id="pl-q" type="search" maxlength="200" autocomplete="off" placeholder="Buscar música ou colar link do Spotify" aria-label="Buscar música para a playlist da Gi">
+      <p class="note" id="pl-st" role="status"></p>
+      <div class="plres" id="pl-res"></div>
+      <div class="sglist" id="pllist"></div>
     </div>
   </section>
 
@@ -763,7 +777,7 @@ function render(){
   $("t-mural").textContent=muItems?muItems.length:0;
   if(tab==="mural")renderMuralAdm();
   $("t-musicas").textContent=sgItems?sgItems.length:0;
-  if(tab==="musicas")renderSongsAdm();
+  if(tab==="musicas"){renderSongsAdm();renderPlAdm();}
   $("t-fotos").textContent=fotos?fotos.length:0;
 }
 function avatarOf(key){var p=(players||[]).filter(function(x){return x.key===key;})[0];return p?p.avatar:"galinha";}
@@ -1037,6 +1051,74 @@ $("sg-copy").addEventListener("click",function(){
   function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");ok();}catch(e){sgStatus("Não consegui copiar.");}ta.remove();}
 });
+/* ---------- Playlist da Gi ---------- */
+var plItems=null, plArm={}, plBusy=false, plSeq=0, plTimer=null, plNotes={};
+function plOkCover(x){return typeof x==="string"&&/^https:\/\/i\.scdn\.co\/image\/[A-Za-z0-9]+$/.test(x);}
+function refreshPl(){
+  if(!sb)return;
+  sb.from("bingo_gi_playlist").select("id,track_id,title,artists,cover,note,ord,created_at").order("ord",{ascending:true}).order("created_at",{ascending:true}).limit(300).then(function(r){
+    if(r.error||!Array.isArray(r.data))return;
+    var next=r.data.filter(function(x){return x&&typeof x.id==="string"&&/^[A-Za-z0-9]{22}$/.test(x.track_id||"");});
+    if(plItems&&JSON.stringify(next)===JSON.stringify(plItems))return;plItems=next;render();
+  },function(){});
+}
+function plStatus(t){$("pl-st").textContent=t||"";}
+function plCall(fn,args,okMsg){
+  if(plBusy||!sb)return;plBusy=true;
+  sb.rpc(fn,Object.assign({p_pin:PIN},args)).then(function(r){plBusy=false;
+    if(r.error){var m=r.error.message||"";if(/pin/i.test(m)){lock();return;}plStatus(/duplicate/i.test(m)?"Essa música já está na playlist.":"Não consegui salvar. Verifique a internet e tente de novo.");return;}
+    if(okMsg)plStatus(okMsg);refreshPl();
+  },function(){plBusy=false;plStatus("Sem conexão com o servidor.");});
+}
+function plTem(id){return !!(plItems&&plItems.some(function(x){return x.track_id===id;}));}
+function renderPlAdm(){
+  var box=$("pllist");box.textContent="";var n=plItems?plItems.length:0;
+  $("pl-count").textContent=n+(n===1?" música":" músicas");
+  // atualiza os botões dos resultados da busca (já está / adicionar)
+  Array.prototype.forEach.call(document.querySelectorAll("#pl-res [data-add]"),function(bt){var on=plTem(bt.dataset.add);bt.disabled=on;bt.textContent=on?"Na playlist ✓":"Adicionar";});
+  if(!plItems){box.appendChild(el("p","note","Carregando…"));return;}
+  if(!n){box.appendChild(el("p","note","Nenhuma música ainda. Busque acima e toque em “Adicionar”."));return;}
+  box.appendChild(el("p","eyebrow","Na playlist, na ordem em que os convidados veem"));
+  plItems.forEach(function(t,i){
+    var row=el("div","sgi");row.appendChild(el("span","plnum",String(i+1)));
+    var im=el("img");im.alt="";if(plOkCover(t.cover))im.src=t.cover;row.appendChild(im);
+    var tx=el("div","tx");tx.appendChild(el("b",null,t.title));tx.appendChild(el("span","note",t.artists||""));
+    var nb=el("div","plnote"),inp=el("input","field");inp.maxLength=200;inp.placeholder="Recado da Gi sobre a música (opcional)";inp.setAttribute("aria-label","Recado da Gi sobre "+t.title);
+    inp.value=plNotes[t.id]!=null?plNotes[t.id]:(t.note||"");inp.addEventListener("input",function(){plNotes[t.id]=inp.value;sv.hidden=inp.value.trim()===(t.note||"");});
+    var sv=el("button","btn quiet small","Salvar recado");sv.type="button";sv.hidden=inp.value.trim()===(t.note||"");
+    sv.addEventListener("click",function(){delete plNotes[t.id];plCall("bingo_gi_playlist_save",{p_id:t.id,p_track:null,p_title:null,p_artists:null,p_cover:null,p_note:inp.value},"Recado salvo.");});
+    nb.appendChild(inp);nb.appendChild(sv);tx.appendChild(nb);row.appendChild(tx);
+    var tools=el("div","tools");
+    [["↑","Subir",-1],["↓","Descer",1]].forEach(function(m){var bt=el("button","btn quiet small",m[0]);bt.type="button";bt.setAttribute("aria-label",m[1]+" "+t.title);bt.disabled=(m[2]<0&&i===0)||(m[2]>0&&i===n-1);
+      bt.addEventListener("click",function(){plCall("bingo_gi_playlist_move",{p_id:t.id,p_dir:m[2]});});tools.appendChild(bt);});
+    var rm=el("button","btn danger small","Remover");rm.type="button";plArm[t.id]=plArm[t.id]||{t:null};
+    rm.addEventListener("click",function(){armed(rm,"Remover","Confirmar",plArm[t.id],function(){plCall("bingo_gi_playlist_delete",{p_id:t.id},"Música removida da playlist.");});});
+    tools.appendChild(rm);row.appendChild(tools);box.appendChild(row);
+  });
+}
+function plSearch(){
+  var v=$("pl-q").value.trim(),m=v.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})/)||v.match(/^spotify:track:([A-Za-z0-9]{22})$/),
+      body=m?{id:m[1]}:{q:v},seq=++plSeq,res=$("pl-res");
+  if(!m&&v.length<2){res.textContent="";plStatus("");return;}
+  if(/https?:\/\//i.test(v)&&!m){res.textContent="";plStatus("Esse link não é de uma música do Spotify.");return;}
+  if(!sb)return;plStatus("Buscando…");
+  sb.functions.invoke("spotify-search",{body:body}).then(function(r){
+    if(seq!==plSeq)return;var d=r&&r.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(e){d=null;}}
+    if(r.error||!d||!Array.isArray(d.tracks)){plStatus("A busca não respondeu agora. Tente de novo.");res.textContent="";return;}
+    var ts=d.tracks.filter(function(t){return t&&/^[A-Za-z0-9]{22}$/.test(t.id||"")&&typeof t.name==="string";});
+    plStatus(ts.length?"Toque em “Adicionar” nas músicas que a Gi recomenda.":"Não achei nada. Tente com o nome do artista junto.");res.textContent="";
+    ts.forEach(function(t){
+      var row=el("div","sgi"),im=el("img");im.alt="";if(plOkCover(t.cover))im.src=t.cover;row.appendChild(im);
+      var tx=el("div","tx");tx.appendChild(el("b",null,t.name));tx.appendChild(el("span","note",String(t.artists||"")));row.appendChild(tx);
+      var bt=el("button","btn small","Adicionar");bt.type="button";bt.dataset.add=t.id;var on=plTem(t.id);bt.disabled=on;if(on)bt.textContent="Na playlist ✓";
+      bt.addEventListener("click",function(){if(plTem(t.id))return;bt.disabled=true;bt.textContent="Adicionando…";
+        plCall("bingo_gi_playlist_save",{p_id:null,p_track:t.id,p_title:t.name.slice(0,200),p_artists:String(t.artists||"").slice(0,300),p_cover:plOkCover(t.cover)?t.cover:"",p_note:""},"“"+t.name+"” entrou na playlist.");});
+      row.appendChild(bt);res.appendChild(row);
+    });
+  },function(){if(seq===plSeq)plStatus("Sem conexão. Tente de novo.");});
+}
+$("pl-q").addEventListener("input",function(){clearTimeout(plTimer);plTimer=setTimeout(plSearch,450);});
+$("pl-q").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(plTimer);plSearch();}});
 /* ---------- Mural da festa ---------- */
 var muItems=null, muArm={}, muZipBusy=false;
 function muUrl(p){try{return sb.storage.from("mural").getPublicUrl(p).data.publicUrl;}catch(e){return "";}}
@@ -1274,7 +1356,7 @@ var started=false;
 function unlock(){
   $("gate").hidden=true;$("app").hidden=false;renderSound();route();
   if(started)return;started=true;
-  refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos(true);refreshGal(true);refreshGalSocial();refreshMural();refreshSongs();
+  refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos(true);refreshGal(true);refreshGalSocial();refreshMural();refreshSongs();refreshPl();
   if(sb){
     sb.channel("painel")
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_game"},function(){refreshGame();})
@@ -1283,8 +1365,9 @@ function unlock(){
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_gallery_comments"},function(){soon("gc",refreshGalSocial);})
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_mural"},function(){soon("mu",refreshMural);})
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_songs"},function(){soon("sg",refreshSongs);})
+      .on("postgres_changes",{event:"*",schema:"public",table:"bingo_gi_playlist"},function(){soon("pl",refreshPl);})
       .subscribe();
-    setInterval(function(){refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos();refreshGal();refreshGalSocial();refreshMural();refreshSongs();},5000);
+    setInterval(function(){refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos();refreshGal();refreshGalSocial();refreshMural();refreshSongs();refreshPl();},5000);
   }
 }
 $("pin-form").addEventListener("submit",function(e){e.preventDefault();
