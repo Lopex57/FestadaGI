@@ -588,7 +588,7 @@ textarea.field{width:100%;min-height:130px;resize:vertical;font-weight:700;line-
     <button class="btn huge wide" type="button" id="hub-games">Jogos</button>
     <button class="btn ghost wide" type="button" id="hub-gallery">Sobre a Gi</button>
     <button class="btn ghost wide" type="button" id="hub-mural">Mural da festa</button>
-    <button class="btn ghost wide" type="button" id="hub-song">Uma música para a Gi</button>
+    <button class="btn ghost wide" type="button" id="hub-song">Dedique uma música para a Gi</button>
     <button class="btn ghost wide" type="button" id="hub-msg">Escrever mensagem pra Gi</button>
   </section>
 
@@ -598,7 +598,7 @@ textarea.field{width:100%;min-height:130px;resize:vertical;font-weight:700;line-
       <h1>Uma música para a Gi</h1>
       <div class="sg-tabs" role="tablist" aria-label="Músicas">
         <button type="button" role="tab" id="sg-tab-ded" aria-controls="sg-pane-ded" aria-selected="true">Dedicatórias</button>
-        <button type="button" role="tab" id="sg-tab-pl" aria-controls="sg-pane-pl" aria-selected="false" tabindex="-1">Playlist da Gi <span class="n" id="pl-n" hidden></span></button>
+        <button type="button" role="tab" id="sg-tab-pl" aria-controls="sg-pane-pl" aria-selected="false" tabindex="-1">Playlist da Gi</button>
       </div>
       <div class="stack" id="sg-pane-ded" role="tabpanel" aria-labelledby="sg-tab-ded">
       <div id="sg-mine" hidden>
@@ -1461,7 +1461,7 @@ function loadPhotos(){
     var next=r.data.map(function(x){return x&&x.data;}).filter(function(d){return typeof d==="string"&&d.indexOf("data:image/jpeg;base64,")===0;});
     if(next.join("|").length===photos.join("|").length&&next.length===photos.length)return;
     photos=next;var box=$("dots");box.textContent="";
-    if(photos.length>1)photos.forEach(function(_,k){var b=el("button");b.type="button";b.setAttribute("aria-label","Foto "+(k+1));b.addEventListener("click",function(){showPhoto(k);photoTimer();});box.appendChild(b);});
+    // sem pontinhos de contagem: o carrossel troca sozinho (visual mais limpo)
     showPhoto(Math.min(photoI,Math.max(0,photos.length-1)),true);photoTimer();
   },function(){});
 }
@@ -1608,10 +1608,10 @@ function plNext(id){ // toca o trecho seguinte da playlist (pula as que não tê
 function plScroll(id){var b=document.querySelector('#pl-list .sg-play[data-track="'+id+'"]');if(b){try{b.closest("li").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}}}
 sgAudio.addEventListener("ended",function(){if(plAuto&&sgTab==="pl")plNext(sgAudio.dataset.id||"");});
 function renderPl(){
-  var n=plItems?plItems.length:0,badge=$("pl-n");badge.hidden=!n;badge.textContent=n;
+  var n=plItems?plItems.length:0;
   if(sec!=="song")return;
   $("pl-all").hidden=n<2;
-  $("pl-count").textContent=!plItems?"Carregando…":n?(n===1?"1 música escolhida pela Gi.":n+" músicas escolhidas pela Gi."):"";
+  $("pl-count").textContent=!plItems?"Carregando…":"";$("pl-count").hidden=!!plItems;
   var sig=plItems?plItems.map(function(t){return t.id+t.note;}).join():"";if(sig===plSig)return;plSig=sig;
   var ol=$("pl-list");ol.textContent="";
   if(plItems&&!n){var e=el("li","pl-empty","A Gi ainda está escolhendo as músicas dela. Volte daqui a pouco!");ol.appendChild(e);sgIcons();return;}
