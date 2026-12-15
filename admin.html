@@ -255,6 +255,7 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
     <a href="#bingo" data-tab="bingo">Bingo <span class="count" id="t-bingo">0</span></a>
     <a href="#rua" data-tab="rua">Atravesse a rua <span class="count" id="t-rua">0</span></a>
     <a href="#fuga" data-tab="fuga">Fuja dos macacos <span class="count" id="t-fuga">0</span></a>
+    <a href="#boxe" data-tab="boxe">Boxe <span class="count" id="t-boxe">0</span></a>
     <a href="#quiz" data-tab="quiz">Quiz <span class="count" id="t-quiz">0</span></a>
     <a href="#convidados" data-tab="convidados">Convidados <span class="count" id="t-conv">0</span></a>
     <a href="#fotos" data-tab="fotos">Carrossel <span class="count" id="t-fotos">0</span></a>
@@ -338,6 +339,25 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
       <div class="head"><h2>Ranking: Fuja dos macacos</h2><button class="btn danger" type="button" id="reset-fuga">Zerar ranking</button></div>
       <p class="note">Fica o recorde de cada convidado (1 ponto por metro corrido). O jogo está sempre aberto.</p>
       <ol class="list" id="fuga-list"></ol>
+    </div>
+  </section>
+
+  <section id="tab-boxe" class="grid" hidden>
+    <div class="cols">
+      <div class="card">
+        <div class="head"><h2>Lobby agora</h2><span class="pill" id="bxa-n">0 no lobby</span></div>
+        <p class="note">Quem está com o Boxe dos macacos aberto e tocou em “Quero lutar”. Atualiza sozinho.</p>
+        <ol class="list" id="bxa-lobby"></ol>
+      </div>
+      <div class="card">
+        <div class="head"><h2>Ranking: Boxe</h2><button class="btn danger" type="button" id="reset-boxe">Zerar ranking</button></div>
+        <p class="note">Vitórias e lutas de cada convidado. Zerar apaga o ranking e a lista de lutas.</p>
+        <ol class="list" id="boxe-list"></ol>
+      </div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Últimas lutas</h2><span class="pill" id="bxa-lutas-n"></span></div>
+      <ol class="list" id="bxa-lutas"></ol>
     </div>
   </section>
 
@@ -739,7 +759,7 @@ function armed(btn,label,confirmLabel,holder,go){
   if(!holder.t){btn.textContent=confirmLabel;holder.t=setTimeout(function(){holder.t=null;btn.textContent=label;},4000);return;}
   clearTimeout(holder.t);holder.t=null;btn.textContent=label;go();
 }
-var aReset={t:null},aFinish={t:null},aRua={t:null},aFuga={t:null},aQuiz={t:null},aClose={t:null},aReveal={t:null};
+var aReset={t:null},aFinish={t:null},aRua={t:null},aFuga={t:null},aBoxe={t:null},aQuiz={t:null},aClose={t:null},aReveal={t:null};
 $("draw-btn").addEventListener("click",function(){admin(game&&!game.started&&!game.drawn.length?"start":"draw");});
 $("finish-btn").addEventListener("click",function(){armed(this,"Finalizar bingo","Confirmar: finalizar",aFinish,function(){admin("finish");});});
 $("reset-btn").addEventListener("click",function(){armed(this,"Nova rodada","Confirmar: zerar o sorteio",aReset,function(){admin("round");});});
@@ -747,6 +767,7 @@ $("open-btn").addEventListener("click",function(){
   if(game&&game.open)armed(this,"Esconder o bingo","Confirmar: esconder dos convidados",aClose,function(){admin("close");});else admin("open");});
 $("reset-rua").addEventListener("click",function(){armed(this,"Zerar ranking","Confirmar: apagar recordes",aRua,function(){admin("reset_rua");});});
 $("reset-fuga").addEventListener("click",function(){armed(this,"Zerar ranking","Confirmar: apagar recordes",aFuga,function(){admin("reset_fuga");});});
+$("reset-boxe").addEventListener("click",function(){armed(this,"Zerar ranking","Confirmar: apagar vitórias e lutas",aBoxe,function(){admin("reset_boxe");setTimeout(refreshLutas,600);});});
 $("reset-quiz").addEventListener("click",function(){armed(this,"Zerar quiz","Confirmar: apagar respostas",aQuiz,function(){admin("reset_quiz");});});
 $("reveal-btn").addEventListener("click",function(){
   if(game&&game.revealed)admin("hide");else armed(this,"Revelar respostas","Confirmar: revelar e encerrar",aReveal,function(){admin("reveal");});});
@@ -754,11 +775,13 @@ $("reveal-btn").addEventListener("click",function(){
 /* ================= RENDER ================= */
 function render(){
   if(!PIN)return;
-  var list=players||[], sc={rua:{},quiz:{},fuga:{}};scores.forEach(function(s){sc[s.game][s.key]=s;});
+  var list=players||[], sc={rua:{},quiz:{},fuga:{},boxe:{}};scores.forEach(function(s){sc[s.game][s.key]=s;});
   var bingoPlayers=list.filter(function(p){return p.bingo_joined||p.marks.length||p.wrong.length;});
   var rua=scores.filter(function(s){return s.game==="rua";}).sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name,"pt-BR");});
   var fuga=scores.filter(function(s){return s.game==="fuga";}).sort(function(a,b){return b.score-a.score||a.name.localeCompare(b.name,"pt-BR");});
   $("t-fuga").textContent=fuga.length;if(tab==="fuga")rankList($("fuga-list"),fuga,function(s){return s.score+" pts";},"Ninguém jogou ainda.");
+  var boxe=scores.filter(function(s){return s.game==="boxe";}).sort(function(a,b){return b.score-a.score||a.hits-b.hits||a.name.localeCompare(b.name,"pt-BR");});
+  $("t-boxe").textContent=bxaLobby.length||boxe.length;if(tab==="boxe")renderBoxeAdm(boxe);
   var quiz=scores.filter(function(s){return s.game==="quiz";}).sort(function(a,b){return b.score-a.score||a.ms-b.ms;});
   var nq=quizQs?quizQs.length:0;
   var msgNames={};messages.forEach(function(m){msgNames[norm(m.name)]=1;});
@@ -1051,6 +1074,37 @@ $("sg-copy").addEventListener("click",function(){
   function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");ok();}catch(e){sgStatus("Não consegui copiar.");}ta.remove();}
 });
+/* ---------- Boxe dos macacos ---------- */
+var bxaLobby=[],bxaLutas=null,bxaCh=null;
+function bxaEntra(){ // só observa o lobby (não aparece para os convidados)
+  if(!sb||bxaCh)return;
+  bxaCh=sb.channel("boxe-lobby",{config:{presence:{key:"painel-"+Math.random().toString(36).slice(2)}}});
+  bxaCh.on("presence",{event:"sync"},function(){var ps=bxaCh.presenceState(),l=[];
+    Object.keys(ps).forEach(function(k){var a=ps[k];if(!a||!a.length||/^painel-/.test(k))return;var x=a[a.length-1];l.push({key:k,name:String(x.nome||k).slice(0,40),st:x.st==="luta"||x.st==="fila"?x.st:"livre"});});
+    l.sort(function(a,b){return a.name.localeCompare(b.name,"pt-BR");});bxaLobby=l;render();}).subscribe();
+}
+function refreshLutas(){
+  if(!sb)return;
+  sb.from("bingo_boxe_lutas").select("id,a_key,a_name,b_key,b_name,winner_key,rounds,ko,wo,created_at").order("created_at",{ascending:false}).limit(30).then(function(r){
+    if(r.error||!Array.isArray(r.data))return;var next=r.data.filter(function(x){return x&&typeof x.a_name==="string"&&typeof x.b_name==="string";});
+    if(bxaLutas&&JSON.stringify(next)===JSON.stringify(bxaLutas))return;bxaLutas=next;render();
+  },function(){});
+}
+function renderBoxeAdm(boxe){
+  rankList($("boxe-list"),boxe,function(s){return s.score+(s.score===1?" vitória":" vitórias")+" · "+s.hits+(s.hits===1?" luta":" lutas");},"Ninguém lutou ainda.");
+  var n=bxaLobby.length;$("bxa-n").textContent=n+(n===1?" no lobby":" no lobby");
+  var ol=$("bxa-lobby");ol.textContent="";
+  if(!n){var e=el("li");e.appendChild(el("span","dim","Ninguém no lobby agora."));ol.appendChild(e);}
+  bxaLobby.forEach(function(p){var li=el("li");li.appendChild(avatarEl(avatarOf(p.key)));li.appendChild(el("span","nm",p.name));
+    li.appendChild(el("span","val",p.st==="luta"?"lutando":p.st==="fila"?"procurando luta":"disponível"));ol.appendChild(li);});
+  var ul=$("bxa-lutas");ul.textContent="";var L=bxaLutas||[];$("bxa-lutas-n").textContent=L.length?L.length+(L.length===1?" luta":" lutas"):"";
+  if(!bxaLutas){ul.appendChild(el("li",null,"Carregando…"));return;}
+  if(!L.length){var e2=el("li");e2.appendChild(el("span","dim","Nenhuma luta ainda."));ul.appendChild(e2);return;}
+  L.forEach(function(x){var li=el("li"),venc=x.winner_key===x.a_key?x.a_name:x.b_name,perd=x.winner_key===x.a_key?x.b_name:x.a_name;
+    li.appendChild(el("span","nm",venc+" venceu "+perd));
+    var como=x.wo?"por desistência":x.ko?"por nocaute"+(/^KO \d$/.test(x.rounds||"")?" no "+x.rounds.slice(3)+"º round":""):"por pontos"+(/^\d-\d$/.test(x.rounds||"")?" ("+x.rounds.replace("-"," a ")+")":"");
+    var d=new Date(x.created_at);li.appendChild(el("span","val",como+(isNaN(d)?"":" · "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))));ul.appendChild(li);});
+}
 /* ---------- Playlist da Gi ---------- */
 var plItems=null, plArm={}, plBusy=false, plSeq=0, plTimer=null, plNotes={};
 function plOkCover(x){return typeof x==="string"&&/^https:\/\/i\.scdn\.co\/image\/[A-Za-z0-9]+$/.test(x);}
@@ -1313,7 +1367,7 @@ function refreshScores(){
   if(!sb)return;
   sb.from("bingo_scores").select("name_key,name,game,score,ms,hits").then(function(r){
     if(r.error||!Array.isArray(r.data))return;
-    var next=r.data.filter(function(s){return s&&typeof s.name==="string"&&(s.game==="rua"||s.game==="quiz"||s.game==="fuga");}).map(function(s){
+    var next=r.data.filter(function(s){return s&&typeof s.name==="string"&&(s.game==="rua"||s.game==="quiz"||s.game==="fuga"||s.game==="boxe");}).map(function(s){
       return {key:String(s.name_key),name:s.name.slice(0,40),game:s.game,score:Number(s.score)||0,ms:Number(s.ms)||0,hits:Number(s.hits)||0};});
     if(JSON.stringify(next)===JSON.stringify(scores))return;
     var old={};scores.forEach(function(s){old[s.game+s.key]=s;});
@@ -1339,7 +1393,7 @@ function refreshMsgs(){
 var soonT={};function soon(k,fn){clearTimeout(soonT[k]);soonT[k]=setTimeout(fn,150);}
 
 /* ================= NAVEGAÇÃO E ENTRADA ================= */
-var TABS=["geral","bingo","rua","fuga","quiz","convidados","fotos","galeria","mural","musicas","mensagens"];
+var TABS=["geral","bingo","rua","fuga","boxe","quiz","convidados","fotos","galeria","mural","musicas","mensagens"];
 function route(){
   var h=location.hash.replace("#","");tab=TABS.indexOf(h)>=0?h:"geral";
   TABS.forEach(function(t){$("tab-"+t).hidden=t!==tab;});
@@ -1356,7 +1410,7 @@ var started=false;
 function unlock(){
   $("gate").hidden=true;$("app").hidden=false;renderSound();route();
   if(started)return;started=true;
-  refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos(true);refreshGal(true);refreshGalSocial();refreshMural();refreshSongs();refreshPl();
+  refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos(true);refreshGal(true);refreshGalSocial();refreshMural();refreshSongs();refreshPl();refreshLutas();bxaEntra();
   if(sb){
     sb.channel("painel")
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_game"},function(){refreshGame();})
@@ -1366,8 +1420,9 @@ function unlock(){
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_mural"},function(){soon("mu",refreshMural);})
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_songs"},function(){soon("sg",refreshSongs);})
       .on("postgres_changes",{event:"*",schema:"public",table:"bingo_gi_playlist"},function(){soon("pl",refreshPl);})
+      .on("postgres_changes",{event:"*",schema:"public",table:"bingo_boxe_lutas"},function(){soon("bx",refreshLutas);})
       .subscribe();
-    setInterval(function(){refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos();refreshGal();refreshGalSocial();refreshMural();refreshSongs();refreshPl();},5000);
+    setInterval(function(){refreshGame();refreshPlayers();refreshScores();refreshMsgs();refreshQuiz();refreshFotos();refreshGal();refreshGalSocial();refreshMural();refreshSongs();refreshPl();refreshLutas();},5000);
   }
 }
 $("pin-form").addEventListener("submit",function(e){e.preventDefault();
