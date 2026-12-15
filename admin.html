@@ -167,6 +167,10 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
 .q .opts2 span{background:var(--surface);border-radius:8px;padding:2px 8px;font-size:.85rem}
 .q .opts2 span.ok{background:var(--good-bg);color:var(--good);font-weight:700}
 .q .tools{display:flex;gap:6px;flex-wrap:wrap}
+.qsize{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tile);border-radius:16px;padding:12px 14px}
+.qsize .field{width:84px;flex:none;text-align:center}
+.q .meta{display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem}
+.q .meta span{background:var(--surface);border-radius:99px;padding:2px 9px;font-weight:600;color:var(--muted)}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .fotos figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--tile);border-radius:18px;padding:14px 10px}
 .fotos img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);box-shadow:0 0 0 5px var(--bg),0 0 0 7px var(--rose);margin:7px}
@@ -340,6 +344,8 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
     <div class="cols">
       <div class="card">
         <div class="head"><h2>Perguntas</h2><span class="pill" id="q-count"></span></div>
+        <div class="qsize"><label for="q-size" style="font-weight:700">Perguntas por convidado</label><input class="field" id="q-size" type="number" min="1" max="50" inputmode="numeric"><button class="btn quiet small" type="button" id="q-size-save">Salvar</button></div>
+        <p class="note" id="q-sorteio" style="margin:0"></p>
         <form class="qedit" id="q-form">
           <p class="eyebrow" id="q-form-title" style="margin:0">Nova pergunta</p>
           <textarea id="q-text" maxlength="300" placeholder="Ex.: Qual é a comida favorita da Gi?" aria-label="Pergunta"></textarea>
@@ -351,11 +357,12 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
           <p class="msg" id="q-msg" hidden></p>
           <div class="actions"><button class="btn" type="submit" id="q-save">Adicionar pergunta</button><button class="btn quiet" type="button" id="q-cancel" hidden>Cancelar edição</button></div>
         </form>
+        <input class="field" id="q-busca" type="search" placeholder="Procurar pergunta" aria-label="Procurar pergunta" hidden>
         <div class="grid" id="quiz-q" style="gap:8px"></div>
       </div>
       <div class="card">
         <div class="head"><h2>Ranking do quiz</h2><button class="btn danger" type="button" id="reset-quiz">Zerar quiz</button></div>
-        <p class="note">Até 1.000 pontos por acerto, mais para quem responde rápido. No empate, vence o menor tempo. Zerar apaga as respostas de todos e deixa cada um jogar de novo.</p>
+        <p class="note">Até 1.000 pontos por acerto, mais para quem responde rápido. No empate, vence o menor tempo. Zerar apaga as respostas e os sorteios de todos e deixa cada um jogar de novo, com um sorteio novo.</p>
         <ol class="list" id="quiz-list"></ol>
       </div>
     </div>
@@ -650,7 +657,7 @@ var quizQs=null, qEdit=null;
 var PIN=sget("bingo.pin")||"", tab="geral", connOk=false;
 var game=null, players=null, scores=[], messages=[], msgsLoaded=false;
 function iso(v){return typeof v==="string"&&!isNaN(Date.parse(v))?v:null;}
-function cleanGame(d){if(!d||!Array.isArray(d.drawn))return null;return {drawn:ints(d.drawn),round:Number(d.round)||1,started:iso(d.started_at),finished:iso(d.finished_at),open:d.bingo_open===true,revealed:d.quiz_revealed===true};}
+function cleanGame(d){if(!d||!Array.isArray(d.drawn))return null;return {drawn:ints(d.drawn),round:Number(d.round)||1,started:iso(d.started_at),finished:iso(d.finished_at),open:d.bingo_open===true,revealed:d.quiz_revealed===true,size:Number(d.quiz_size)||10};}
 function hm(isoS){var s=stamp(isoS);return s.hms?s.hms.slice(0,5):"–";}
 function dur(ms){var s=Math.round((ms||0)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 function numList(a){return a.length===1?"o número "+a[0]:"os números "+a.slice(0,-1).join(", ")+" e "+a[a.length-1];}
@@ -723,7 +730,7 @@ $("draw-btn").addEventListener("click",function(){admin(game&&!game.started&&!ga
 $("finish-btn").addEventListener("click",function(){armed(this,"Finalizar bingo","Confirmar: finalizar",aFinish,function(){admin("finish");});});
 $("reset-btn").addEventListener("click",function(){armed(this,"Nova rodada","Confirmar: zerar o sorteio",aReset,function(){admin("round");});});
 $("open-btn").addEventListener("click",function(){
-  if(game&&game.open)armed(this,"Fechar o bingo","Confirmar: fechar",aClose,function(){admin("close");});else admin("open");});
+  if(game&&game.open)armed(this,"Esconder o bingo","Confirmar: esconder dos convidados",aClose,function(){admin("close");});else admin("open");});
 $("reset-rua").addEventListener("click",function(){armed(this,"Zerar ranking","Confirmar: apagar recordes",aRua,function(){admin("reset_rua");});});
 $("reset-fuga").addEventListener("click",function(){armed(this,"Zerar ranking","Confirmar: apagar recordes",aFuga,function(){admin("reset_fuga");});});
 $("reset-quiz").addEventListener("click",function(){armed(this,"Zerar quiz","Confirmar: apagar respostas",aQuiz,function(){admin("reset_quiz");});});
@@ -742,7 +749,8 @@ function render(){
   var nq=quizQs?quizQs.length:0;
   var msgNames={};messages.forEach(function(m){msgNames[norm(m.name)]=1;});
   $("t-bingo").textContent=bingoPlayers.length;$("t-rua").textContent=rua.length;$("t-quiz").textContent=quiz.length;$("t-conv").textContent=list.length;$("t-msg").textContent=messages.length;
-  var bstatus=!game?"Carregando…":(game.finished?"Bingo finalizado":(game.started?"Bingo em andamento":(game.open?"Bingo liberado, aguardando você iniciar":"Bingo fechado para os convidados")));
+  var bstatus=!game?"Carregando…":(game.finished?"Bingo finalizado":(game.started?"Bingo em andamento":(game.open?"Bingo liberado: os convidados já veem o bingo, aguardando você iniciar":"Bingo escondido dos convidados (só você vê aqui)")));
+  if(game&&!game.open&&(game.finished||game.started))bstatus+=" · escondido dos convidados";
   if(tab==="geral")renderGeral(list,bingoPlayers,rua,quiz,bstatus);
   if(tab==="bingo")renderBingo(bingoPlayers,bstatus);
   if(tab==="rua")rankList($("rua-list"),rua,function(s){return s.score+" pts";},"Ninguém jogou ainda.");
@@ -783,7 +791,7 @@ function renderBingo(list,bstatus){
   var drawn=game?game.drawn:[], set={};drawn.forEach(function(n){set[n]=1;});
   var finished=!!(game&&game.finished), settled={};drawn.slice(0,-1).forEach(function(n){settled[n]=1;});
   $("b-status").textContent=bstatus;$("b-dot").classList.toggle("on",!!(game&&game.open&&!finished));
-  var ob=$("open-btn");if(!aClose.t)ob.textContent=game&&game.open?"Fechar o bingo":"Liberar o bingo";ob.className=game&&game.open?"btn ghost":"btn";ob.disabled=busy||!game;
+  var ob=$("open-btn");if(!aClose.t)ob.textContent=game&&game.open?"Esconder o bingo":"Liberar o bingo";ob.className=game&&game.open?"btn ghost":"btn";ob.disabled=busy||!game;
   var sd=game&&game.started?stamp(game.started):null;$("started").textContent=sd?"Início do bingo: "+sd.hms:"O bingo ainda não começou";
   var rows=list.map(function(p){
     var c=makeCard(p.name), mk={};p.marks.forEach(function(n){mk[n]=1;});
@@ -829,28 +837,48 @@ function renderQuiz(quiz){
   $("q-status").textContent=rev?"Respostas reveladas: o quiz está encerrado para quem ainda não jogou":"Respostas escondidas: o quiz está aberto";
   $("q-dot").classList.toggle("on",!rev);
   var rb=$("reveal-btn");if(!aReveal.t)rb.textContent=rev?"Esconder respostas e reabrir":"Revelar respostas";rb.className=rev?"btn ghost":"btn";rb.disabled=busy||!game;
-  $("q-count").textContent=nq+(nq===1?" pergunta":" perguntas");
-  rankList($("quiz-list"),quiz,function(s){return s.score+" pts · "+s.hits+"/"+nq+" · "+dur(s.ms);},"Ninguém respondeu ainda.");
+  var tam=game?game.size:10,sz=$("q-size");
+  $("q-count").textContent=nq+(nq===1?" pergunta cadastrada":" perguntas cadastradas");
+  if(document.activeElement!==sz&&!qSizeBusy)sz.value=tam;
+  $("q-sorteio").textContent=!nq?"Cada convidado recebe "+tam+" perguntas sorteadas. Cadastre mais do que isso para os convidados receberem perguntas diferentes."
+    :nq<=tam?"Com "+nq+(nq===1?" pergunta":" perguntas")+", todo convidado recebe todas, em ordem embaralhada. Cadastre mais de "+tam+" para cada um receber um sorteio diferente."
+    :"Cada convidado recebe "+tam+" das "+nq+" perguntas, sorteadas sem repetir. As que saíram menos vezes têm prioridade, para variar ao máximo entre os convidados.";
+  rankList($("quiz-list"),quiz,function(s){return s.score+" pts · "+s.hits+(s.hits===1?" acerto":" acertos")+" · "+dur(s.ms);},"Ninguém respondeu ainda.");
   var box=$("quiz-q");box.textContent="";
+  $("q-busca").hidden=nq<6;
   if(!quizQs){box.appendChild(el("p","note","Carregando…"));return;}
-  if(!nq){box.appendChild(el("p","note","Nenhuma pergunta ainda. Use o formulário acima para adicionar; o ideal são 10."));return;}
+  if(!nq){box.appendChild(el("p","note","Nenhuma pergunta ainda. Use o formulário acima para adicionar."));return;}
+  var busca=qNorm($("q-busca").value),achou=0;
   var worst=null;quizQs.forEach(function(s){if(s.n&&(worst===null||s.hits/s.n<worst.hits/worst.n))worst=s;});
   quizQs.forEach(function(s,i){
+    if(busca&&qNorm(s.q+" "+s.o.join(" ")).indexOf(busca)<0)return;achou++;
     var pct=s.n?s.hits/s.n:null,d=el("div","q"+(worst===s&&pct<1?" worst":""));
     d.appendChild(el("span","qt",(i+1)+". "+s.q));
     var os=el("div","opts2");s.o.forEach(function(o,k){os.appendChild(el("span",k===s.a?"ok":"",(k===s.a?"✓ ":"")+o));});d.appendChild(os);
+    var meta=el("div","meta");meta.appendChild(el("span",null,s.d?"Sorteada para "+s.d+(s.d===1?" convidado":" convidados"):"Ainda não sorteada"));d.appendChild(meta);
     var bar=el("div","bar"),fill=el("i");fill.style.width=(pct===null?0:Math.round(pct*100))+"%";bar.appendChild(fill);d.appendChild(bar);
     var row=el("div","row");row.appendChild(el("span",null,s.n?Math.round(pct*100)+"% acertaram":"Sem respostas ainda"));row.appendChild(el("span","dim",s.n?s.hits+" de "+s.n:""));
     if(worst===s&&pct<1)row.appendChild(el("span","pill warn","mais errada"));d.appendChild(row);
     var tools=el("div","tools");
-    [["↑","Subir",-1],["↓","Descer",1]].forEach(function(m){var b=el("button","btn quiet small",m[0]);b.type="button";b.setAttribute("aria-label",m[1]);b.disabled=(m[2]<0&&i===0)||(m[2]>0&&i===nq-1);
-      b.addEventListener("click",function(){quizCall("bingo_quiz_move",{p_pin:PIN,p_id:s.id,p_dir:m[2]});});tools.appendChild(b);});
     var ed=el("button","btn quiet small","Editar");ed.type="button";ed.addEventListener("click",function(){qFill(s);});tools.appendChild(ed);
     var rm=el("button","btn danger","Remover");rm.type="button";armRemove["q"+s.id]=armRemove["q"+s.id]||{t:null};
     rm.addEventListener("click",function(){armed(rm,"Remover","Confirmar",armRemove["q"+s.id],function(){if(qEdit===s.id)qFill(null);quizCall("bingo_quiz_delete",{p_pin:PIN,p_id:s.id});});});
     tools.appendChild(rm);d.appendChild(tools);box.appendChild(d);
   });
+  if(busca&&!achou)box.appendChild(el("p","note","Nenhuma pergunta encontrada."));
 }
+function qNorm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+$("q-busca").addEventListener("input",function(){render();});
+var qSizeBusy=false;
+$("q-size-save").addEventListener("click",function(){
+  var v=Math.round(Number($("q-size").value));if(!(v>=1&&v<=50)){qMsg("Escolha um número de 1 a 50.");return;}
+  if(qSizeBusy||!sb)return;qSizeBusy=true;qMsg("");
+  sb.rpc("bingo_admin",{p_pin:PIN,p_action:"quiz_size",p_arg:String(v)}).then(function(r){qSizeBusy=false;
+    if(r.error){if(/pin/i.test(r.error.message||"")){lock();return;}qMsg("Não consegui salvar. Verifique a internet e tente de novo.");return;}
+    var g=cleanGame(r.data);if(g){game=g;render();}
+    qMsg(quizQs&&quizQs.some(function(s){return s.d;})?"Salvo. Vale para quem ainda não começou; quem já começou continua com o sorteio que recebeu.":"Salvo.");
+  },function(){qSizeBusy=false;qMsg("Sem conexão com o servidor.");});
+});
 function qMsg(t){$("q-msg").hidden=!t;$("q-msg").textContent=t||"";}
 function qFill(s){
   qEdit=s?s.id:null;$("q-text").value=s?s.q:"";
@@ -866,13 +894,17 @@ $("q-form").addEventListener("submit",function(e){e.preventDefault();
   if(!q){qMsg("Escreva a pergunta.");return;}
   if(opts.length<2){qMsg("Preencha pelo menos duas alternativas.");return;}
   if(a<0){qMsg("A alternativa marcada como certa está vazia.");return;}
+  var on=opts.map(qNorm);if(on.some(function(x,i){return on.indexOf(x)!==i;})){qMsg("Há alternativas repetidas nessa pergunta.");return;}
+  var igual=(quizQs||[]).filter(function(s){return s.id!==qEdit&&qNorm(s.q)===qNorm(q);})[0];
+  if(igual){qMsg("Essa pergunta já está cadastrada: “"+igual.q+"”.");return;}
   quizCall("bingo_quiz_save",{p_pin:PIN,p_id:qEdit,p_q:q,p_o:opts,p_a:a},function(){qFill(null);});
 });
 var quizBusy=false;
 function quizCall(fn,args,done){
   if(quizBusy||!sb)return;quizBusy=true;qMsg("");
   sb.rpc(fn,args).then(function(r){quizBusy=false;
-    if(r.error){if(/pin/i.test(r.error.message||"")){lock();return;}qMsg("Não consegui salvar. Verifique a internet e tente de novo.");return;}
+    if(r.error){var em=r.error.message||"";if(/pin/i.test(em)){lock();return;}
+      qMsg(/dupopt/i.test(em)?"Há alternativas repetidas nessa pergunta.":/duplicate/i.test(em)?"Essa pergunta já está cadastrada.":"Não consegui salvar. Verifique a internet e tente de novo.");return;}
     if(done)done();refreshQuiz();
   },function(){quizBusy=false;qMsg("Sem conexão com o servidor.");});
 }
@@ -881,7 +913,7 @@ function refreshQuiz(){
   sb.rpc("bingo_quiz_admin",{p_pin:PIN}).then(function(r){
     if(r.error||!Array.isArray(r.data))return;
     var next=r.data.filter(function(s){return s&&typeof s.id==="string"&&typeof s.q==="string"&&Array.isArray(s.o);}).map(function(s){
-      return {id:s.id,q:s.q,o:s.o.map(String),a:Number(s.a)||0,n:Number(s.n)||0,hits:Number(s.hits)||0};});
+      return {id:s.id,q:s.q,o:s.o.map(String),a:Number(s.a)||0,n:Number(s.n)||0,hits:Number(s.hits)||0,d:Number(s.d)||0};});
     if(JSON.stringify(next)===JSON.stringify(quizQs))return;quizQs=next;render();
   },function(){});
 }
@@ -1165,7 +1197,7 @@ $("f-input").addEventListener("change",function(){
 function setConn(ok){connOk=ok;var c=$("conn");c.className="conn "+(ok?"ok":"bad");$("conn-text").textContent=ok?"Ao vivo":"Sem conexão";}
 function refreshGame(){
   if(!sb)return;
-  sb.from("bingo_game").select("drawn,round,started_at,finished_at,bingo_open,quiz_revealed").eq("id",1).maybeSingle().then(function(r){
+  sb.from("bingo_game").select("drawn,round,started_at,finished_at,bingo_open,quiz_revealed,quiz_size").eq("id",1).maybeSingle().then(function(r){
     if(r.error||!r.data){setConn(false);return;}setConn(true);
     var g=cleanGame(r.data);if(!g)return;
     var changed=!game||JSON.stringify(game)!==JSON.stringify(g);
@@ -1233,6 +1265,9 @@ function route(){
   render();tickTimer();
 }
 window.addEventListener("hashchange",route);
+// dentro do site (botão Admin) o painel fica numa moldura: os links das abas precisam trocar só a aba, sem sair do painel
+document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest('a[href^="#"]'):null;if(!a)return;
+  var h=a.getAttribute("href");if(!h||h.length<2)return;e.preventDefault();if(location.hash!==h)location.hash=h;else route();});
 function lock(){PIN="";sset("bingo.pin",null);$("app").hidden=true;$("gate").hidden=false;$("pin").focus();}
 $("lock-btn").addEventListener("click",lock);
 var started=false;
