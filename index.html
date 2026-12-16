@@ -2743,7 +2743,7 @@ function bxMats(){
   BXM={pelo:new T.MeshPhongMaterial({vertexColors:true,map:X.pelo,bumpMap:X.pelo,bumpScale:.007,shininess:7,specular:bxLin("#2a2a2a")}),
     liso:new T.MeshPhongMaterial({vertexColors:true,shininess:42,specular:bxLin("#5a5a5a"),envMap:env,combine:AD,reflectivity:.1}),
     olho:new T.MeshPhongMaterial({vertexColors:true,shininess:110,specular:bxLin("#e0e0e0"),envMap:env,combine:AD,reflectivity:.3}),
-    bota:new T.MeshPhongMaterial({vertexColors:true,map:X.couro,bumpMap:X.couro,bumpScale:.012,shininess:55,specular:bxLin("#6a6a6a"),envMap:env,combine:AD,reflectivity:.14}),
+    bota:new T.MeshPhongMaterial({vertexColors:true,map:X.couro,shininess:55,specular:bxLin("#6a6a6a"),envMap:env,combine:AD,reflectivity:.14}),
     xis:new T.MeshBasicMaterial({color:bxLin("#1d140f")}),
     metal:new T.MeshPhongMaterial({vertexColors:true,shininess:80,specular:bxLin("#9a9a9a"),envMap:env,combine:AD,reflectivity:.22}),
     corda:new T.MeshPhongMaterial({vertexColors:true,shininess:30,specular:bxLin("#6a6a6a"),envMap:env,combine:AD,reflectivity:.08}),
@@ -3061,7 +3061,7 @@ function bxPlatPecas(){ // o macaco da plateia (unidades do lutador): mesmo rost
     cel:[[0,-.3,.6,.85,1.5,.14,"#1e2128"],[0,-.2,.52,.72,1.25,.02,"#3a4a6a"]],lan:[[.22,.95,.68,.22,.22,.03,"#ffffff"]],
     pip:[[0,0,0,1.5,1.8,1.5,W,.85],[-.5,0,.76,.28,1.8,.02,"#d8352f"],[0,0,.76,.28,1.8,.02,"#d8352f"],[.5,0,.76,.28,1.8,.02,"#d8352f"],[-.76,0,0,.02,1.8,.28,"#d8352f"],[.76,0,0,.02,1.8,.28,"#d8352f"],
       [0,1.8,0,1.4,.45,1.4,"#ffe9a8"],[-.3,2.1,.2,.5,.35,.5,"#fff4cf"],[.35,2.05,-.25,.5,.35,.5,"#fff4cf"]],
-    ded:[[0,-3.6,0,1.7,2.1,.55,W,.9,0,1],[-.35,-5.6,0,.62,2.2,.55,W,1,0,1],[.78,-3.3,0,.6,1,.55,W,1,0,1],[0,-3.1,.29,1.05,.5,.02,H]],
+    ded:[[0,.2,0,1.7,2.1,.55,W,.9,0,1],[-.35,2.3,0,.62,2.2,.55,W,1,0,1],[.78,.5,0,.6,1,.55,W,1,0,1],[0,1.2,.29,1.05,.5,.02,H]],   // mãozona de espuma, em pé na mão
     cadA:[[0,.36,.02,.58,.07,.5,W,.8,0,1],[0,.43,-.235,.58,.5,.07,W,.85,0,1],[0,.86,-.25,.6,.08,.09,"#d9d9d9",1,0,1],[0,0,-.06,.1,.36,.34,K],[.49,.3,-.06,.05,.2,.05,K],[.49,.5,-.03,.06,.04,.42,K]],
     cadB:[[0,.37,0,.5,.07,.48,W,.8,0,1],[0,.47,-.245,.5,.42,.05,W,.85,0,1],[-.22,0,.2,.035,.37,.035,Mt],[.22,0,.2,.035,.37,.035,Mt],[-.22,0,-.245,.035,.9,.035,Mt],[.22,0,-.245,.035,.9,.035,Mt]]};
 }
@@ -3188,7 +3188,7 @@ function bxPlatGesto(m,t,o){
   case 8:L[0]=.8;L[1]=3.05;L[2]=3.2;R[0]=-.8;R[1]=3.05;R[2]=3.2;o.PL[0]=.4;o.PL[1]=-1;o.PL[2]=0;o.PR[0]=-.4;o.PR[1]=-1;o.PR[2]=0;o.lean=.32;o.pit=-.3;break;   // queixo nas mãos, tenso
   case 9:a=sn(t*3.1);o.yaw=m.lado*.85;o.ya=1;R[0]=-1.8;R[1]=2.95+.35*a;R[2]=2.85+.2*sn(t*2.3);o.boca=.35*Math.abs(sn(t*9));o.rol=.06*a;break;   // conversa com o vizinho
   case 10:R[0]=-3.25;R[1]=5.45+.18*sn(t*14);R[2]=.75;o.PR[1]=-.4;o.PR[2]=-.4;o.rol=.15;break;   // coça a cabeça
-  case 11:a=sn(t*(3.5+e*2));R[0]=-3.3+.6*a;R[1]=4.9;R[2]=2.1;o.PR[1]=-.5;o.PR[2]=-.4;o.boca=.7;o.pulo=st*.6*e*Math.abs(a);break;   // abana a mãozona de espuma
+  case 11:a=sn(t*(3.5+e*2));R[0]=-3.5+.4*a;R[1]=4.9;R[2]=2.1;o.PR[1]=-.5;o.PR[2]=-.4;o.boca=.7;o.pulo=st*.6*e*Math.abs(a);break;   // abana a mãozona de espuma
   }
 }
 function bxPlateiaAnima(V,e,dt,c){
@@ -3234,7 +3234,8 @@ function bxPlateiaAnima(V,e,dt,c){
     for(s=0;s<2;s++){var S=s?BX_OR:BX_OL;bxPlatIK(S,s?m.HR:m.HL,s?m.PRc:m.PLc,2,2.2,E,H2);
       bxAfD(A.t,(E[0]-S[0])/2,(E[1]-S[1])/2,(E[2]-S[2])/2,S[0],S[1],S[2]);bxAfM(A.x,A.b,A.t);bxAfP(mu,2*i+s,A.x);
       bxAfD(A.t,(H2[0]-E[0])/2.2,(H2[1]-E[1])/2.2,(H2[2]-E[2])/2.2,E[0],E[1],E[2]);bxAfM(A.x,A.b,A.t);bxAfP(mf,2*i+s,A.x);
-      if(s===1){if(m.ded>=0)bxAfP(mde,m.ded,A.x);P.H2R[0]=H2[0];P.H2R[1]=H2[1];P.H2R[2]=H2[2];}}
+      if(s===1){P.H2R[0]=H2[0];P.H2R[1]=H2[1];P.H2R[2]=H2[2];}}
+    if(m.ded>=0){bxAfE(A.t,0,0,.28,1,P.H2R[0],P.H2R[1],P.H2R[2]);bxAfM(A.x,A.b,A.t);bxAfP(mde,m.ded,A.x);}
     // pernas: coxas para a frente sentado e para baixo de pé; canelas sempre na vertical
     var an=st*Math.PI/2,ty=-Math.sin(an),tz=Math.cos(an);
     for(s=0;s<2;s++){var hx=s?-.95:.95;bxAfD(A.t,0,ty,tz,hx,.45,.15);bxAfM(A.x,A.p,A.t);bxAfP(mt,2*i+s,A.x);
@@ -3332,7 +3333,7 @@ function bxCena(L){
   var fm=new T.SpriteMaterial({map:X.brilho,color:"#ffffff",transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});V.mats.push(fm);
   V.fotos=[];for(i=0;i<8;i++){var f=new T.Sprite(fm.clone());V.mats.push(f.material);f.visible=false;sc.add(f);V.fotos.push({s:f,l:0});}
   // os dois lutadores, com o rastro das luvas nos socos rápidos
-  V.lut=[0,1].map(function(i){var lmat=new T.MeshPhongMaterial({vertexColors:true,map:X.couro,bumpMap:X.couro,bumpScale:.01,shininess:75,specular:bxLin("#8a8a8a"),emissive:new T.Color(0,0,0),envMap:bxEnv(),combine:T.AddOperation,reflectivity:.1});V.mats.push(lmat);
+  V.lut=[0,1].map(function(i){var lmat=new T.MeshPhongMaterial({vertexColors:true,map:X.couro,shininess:75,specular:bxLin("#8a8a8a"),emissive:new T.Color(0,0,0),envMap:bxEnv(),combine:T.AddOperation,reflectivity:.06});V.mats.push(lmat);
     var R=bxMontaLutador(i,M,lmat);R.luvaMat=lmat;sc.add(R.root);if(!BX_FANTG)BX_FANTG=new T.BoxGeometry(.46,.46,.46);
     R.fant=[0,1].map(function(){return [0,1,2].map(function(){var gm=new T.MeshBasicMaterial({color:bxCor(BX_ESTILO[i].luva),transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});V.mats.push(gm);
       var g=new T.Mesh(BX_FANTG,gm);g.visible=false;sc.add(g);return g;});});
