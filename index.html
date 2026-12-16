@@ -556,6 +556,7 @@ body.soft #bx-lista .btn,#bx-lista .btn{flex:none;font-family:"Archivo",sans-ser
 #s-quiz{position:relative}
 .sfx-float{position:absolute;top:14px;right:14px;z-index:2}
 #quiz-box h1{padding-right:44px}
+#quiz-box h1.qtit{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:500;font-size:1.85rem;line-height:1.18;letter-spacing:-.005em;color:#B5362E;text-wrap:balance}   /* pergunta do quiz: serifada itálica, mais fácil de ler que a manuscrita */
 .hint{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 0 rgba(20,30,60,.55);pointer-events:none}
 .over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,12,24,.45)}
 .over .block{width:min(420px,100%);max-height:100%;overflow:auto}
@@ -2390,7 +2391,7 @@ function drawQuiz(){
   if(!q){qp.ans.push({id:qp.order[qp.i],c:-1,ms:QTIME});qp.i++;if(qp.i>=qp.order.length)qp.done=true;saveG();drawQuiz();return;} // pergunta removida
   b.appendChild(el("p","label","Pergunta "+(qp.i+1)+" de "+qp.order.length));
   var tb=el("div","qbar"),fill=el("i");tb.appendChild(fill);b.appendChild(tb);
-  b.appendChild(el("h1",null,q.q));
+  b.appendChild(el("h1","qtit",q.q));
   var box=el("div","opts"),perm=(qp.perm&&qp.perm[q.id])||range(q.o.length);b.appendChild(box);
   perm.forEach(function(oi){if(q.o[oi]==null)return;var bt=el("button","btn ghost",q.o[oi]);bt.type="button";
     bt.addEventListener("click",function(){if(!G.qp||G.qp.done)return;Array.prototype.forEach.call(box.children,function(x){x.disabled=true;});
