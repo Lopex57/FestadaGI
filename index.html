@@ -3392,7 +3392,7 @@ function bxRastro(V,R,fv,dt){ // o rastro das luvas aparece só nos socos rápid
 }
 function bxJuizaPose(V,e,c,dt,eu){ // a Gi apita, conta o nocaute e levanta o braço de quem venceu; na luta fica no fundo, atrás do adversário de quem está olhando
   var J=V.juiza,p=J.userData.piv,ux=Math.sin(V.eixo),uz=Math.cos(V.eixo),sx=uz,sz=-ux,so=eu?-1:1,tx=so*(ux*2.6-sx*2.3),tz=so*(uz*2.6-sz*2.3),lx=0,lz=0;   // no lado da câmera, atrás do adversário: não fica na frente de ninguém
-  if(e.ph==="fim"&&e.v>=0&&!e.wo){var sg=e.v?1:-1;tx=ux*sg*BX_R*.55-so*sx*1.1;tz=uz*sg*BX_R*.55-so*sz*1.1;lx=ux*sg*BX_R;lz=uz*sg*BX_R;}
+  if(e.ph==="fim"&&e.v>=0&&!e.wo){var sg=e.v?1:-1;tx=ux*sg*BX_R*.8-so*sx*1.85;tz=uz*sg*BX_R*.8-so*sz*1.85;lx=ux*sg*BX_R;lz=uz*sg*BX_R;}
   else if(e.ph==="ko"&&e.v>=0){var sp=e.v?-1:1;lx=ux*sp*(BX_R+1);lz=uz*sp*(BX_R+1);tx=lx-so*sx*1.35;tz=lz-so*sz*1.35;}   // vai até quem caiu para contar, sem passar na frente da câmera
   var k=1-Math.exp(-dt/.45),ox=J.position.x,oz=J.position.z;J.position.x+=(tx-J.position.x)*k;J.position.z+=(tz-J.position.z)*k;J.position.y=V.H;
   var ang=Math.atan2(lx-J.position.x,lz-J.position.z),da=ang-J.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));J.rotation.y+=da*Math.min(1,dt*6);
