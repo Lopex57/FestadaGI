@@ -4180,7 +4180,7 @@ function ruaStart(){
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
   var scene=new T.Scene();scene.add(new T.HemisphereLight(0xf0f6ff,0x8a8278,.6));
   var sun=new T.DirectionalLight(0xfff0da,.86);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
-  var sc=sun.shadow.camera;sc.left=-13;sc.right=13;sc.top=13;sc.bottom=-13;sc.near=1;sc.far=50;scene.add(sun);scene.add(sun.target);if(noite)noiteLuz(scene,sun);
+  var sc=sun.shadow.camera;sc.left=-18;sc.right=18;sc.top=18;sc.bottom=-18;sc.near=1;sc.far=50;sun.shadow.mapSize.set(2048,2048);scene.add(sun);scene.add(sun.target);if(noite)noiteLuz(scene,sun);
   var gi=buildGi(G.roupa,.085);gi.rotation.y=Math.PI;gi.traverse(function(o){if(o.isMesh)o.castShadow=true;});scene.add(gi);
   rua={r:r,scene:scene,cam:new T.OrthographicCamera(-5,5,8,-8,.1,200),gi:gi,sun:sun,rows:{},gen:-RUA_BACK,queue:[],col:0,row:0,max:0,hop:null,next:null,dead:false,last:performance.now(),camX:0,camZ:0,t:0,raf:0,
        bL:null,bR:null,fx:fxPool(scene,24),snd:0};
@@ -5454,6 +5454,37 @@ function fgKO(dt){
   cam.position.set(cx0+(K.x*.6-cx0)*s3+(Math.random()-.5)*sh,3.6-.75*s3+(Math.random()-.5)*sh,fg.z+5.6+(bz+4.3-fg.z-5.6)*s3);
   cam.lookAt(cx0+(K.x-cx0)*s3,.6-.3*s3,fg.z-5+(bz-.5-fg.z+5)*s3);
 }
+// ---- céu do Fuja dos macacos: uma cúpula em volta da câmera (em vez de uma imagem fixa na tela). Perto do horizonte ela tem
+//      exatamente a cor da neblina, então os prédios que nascem lá longe surgem já "dentro" da névoa, sem aparecer do nada. ----
+function fgCeu(noite){
+  var g=new T.Group(),c=document.createElement("canvas");c.width=4;c.height=512;var x=c.getContext("2d"),gr=x.createLinearGradient(0,0,0,512),
+      e=function(deg){return (90-deg)/180;};   // posição na textura para uma altura (graus acima do horizonte)
+  if(noite){gr.addColorStop(0,"#02040f");gr.addColorStop(e(30),"#040819");gr.addColorStop(e(18),"#080f2b");gr.addColorStop(e(11),"#0f1a3e");gr.addColorStop(e(7),"#18244c");gr.addColorStop(e(3.5),"#1b2547");gr.addColorStop(1,"#1b2547");}
+  else{gr.addColorStop(0,"#4f9ce0");gr.addColorStop(e(18),"#5ba3e3");gr.addColorStop(e(13),"#79b5ea");gr.addColorStop(e(8.5),"#b2d4f0");gr.addColorStop(e(5),"#cfe3ef");gr.addColorStop(1,"#cfe3ef");}
+  x.fillStyle=gr;x.fillRect(0,0,4,512);
+  var tx=new T.CanvasTexture(c),dome=new T.Mesh(new T.SphereGeometry(100,32,24),new T.MeshBasicMaterial({map:tx,side:T.BackSide,fog:false,depthWrite:false}));
+  dome.renderOrder=-10;dome.userData.own=true;dome.castShadow=dome.receiveShadow=false;g.add(dome);
+  if(noite){
+    var dir=function(az,el,r){el*=Math.PI/180;az*=Math.PI/180;return [Math.sin(az)*Math.cos(el)*r,Math.sin(el)*r,-Math.cos(az)*Math.cos(el)*r];};
+    [[900,1.6,.75,"#ffffff"],[160,2.6,.95,"#fff4dc"],[60,3.4,1,"#dfe8ff"]].forEach(function(k,ki){
+      var n=k[0],pos=new Float32Array(n*3),i,d;
+      for(i=0;i<n;i++){d=dir(Math.random()*360,4+Math.pow(Math.random(),1.6)*70,94);pos[i*3]=d[0];pos[i*3+1]=d[1];pos[i*3+2]=d[2];}
+      var geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(pos,3));
+      var pts=new T.Points(geo,new T.PointsMaterial({color:k[3],size:k[1],sizeAttenuation:false,transparent:true,opacity:k[2],fog:false,depthWrite:false}));
+      pts.renderOrder=-9;pts.userData.own=true;pts.userData.pisca=ki;g.add(pts);});
+    var mc=document.createElement("canvas");mc.width=mc.height=256;var m=mc.getContext("2d"),q=m.createRadialGradient(128,128,30,128,128,128);
+    q.addColorStop(0,"rgba(220,230,255,.5)");q.addColorStop(.35,"rgba(200,215,255,.16)");q.addColorStop(1,"rgba(200,215,255,0)");m.fillStyle=q;m.fillRect(0,0,256,256);
+    q=m.createRadialGradient(118,118,4,128,128,34);q.addColorStop(0,"#fffdf2");q.addColorStop(1,"#e4e2d2");m.fillStyle=q;m.beginPath();m.arc(128,128,34,0,7);m.fill();
+    m.fillStyle="rgba(150,150,140,.22)";[[10,-8,7],[-12,4,5],[2,13,4],[-3,-15,3]].forEach(function(k){m.beginPath();m.arc(128+k[0],128+k[1],k[2],0,7);m.fill();});
+    var lua=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(mc),fog:false,depthWrite:false,transparent:true}));
+    var ld=dir(7,10.5,90);lua.position.set(ld[0],ld[1],ld[2]);lua.scale.set(22,22,1);lua.renderOrder=-8;g.add(lua);g.userData.lua=lua;
+  }
+  return g;
+}
+function fgCeuPasso(dt){ // a cúpula acompanha a câmera; de noite as estrelas piscam de leve
+  if(!fg.ceu)return;fg.ceu.position.copy(fg.cam.position);
+  fg.ceu.children.forEach(function(o){if(o.isPoints&&o.userData.pisca!=null){var b=[.75,.95,1][o.userData.pisca];o.material.opacity=b*(.82+.18*Math.sin(fg.t*(1.3+o.userData.pisca*.9)+o.userData.pisca*2));}});
+}
 function fgSize(){
   if(!fg)return;var w=window.innerWidth,h=window.innerHeight;fg.r.setSize(w,h,false);fg.cam.aspect=w/h;
   fg.cam.fov=w/h<.7?62:52;fg.cam.updateProjectionMatrix();
@@ -5465,14 +5496,14 @@ function fgStart(){
   $("fuga-game").hidden=false;$("fuga-game").classList.toggle("noite",noite);$("fuga-over").hidden=true;$("fuga-hint").hidden=false;$("fuga-score").textContent="0";
   r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.setClearColor(noite?0x1b2547:0xcfe3ef,1);$("fuga-canvas").appendChild(r.domElement);
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
-  var scene=new T.Scene();scene.background=noite?noiteCeuTex():X.sky;scene.fog=noite?new T.Fog(0x1b2547,30,64):new T.Fog(0xcfe3ef,34,66);scene.add(new T.HemisphereLight(0xf0f6ff,0x8a8278,.6));
+  var scene=new T.Scene();scene.fog=noite?new T.Fog(0x1b2547,30,64):new T.Fog(0xcfe3ef,34,66);var ceu=fgCeu(noite);scene.add(ceu);scene.add(new T.HemisphereLight(0xf0f6ff,0x8a8278,.6));
   var sun=new T.DirectionalLight(0xfff0da,.86);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
-  var sc=sun.shadow.camera;sc.left=-9;sc.right=9;sc.top=12;sc.bottom=-12;sc.near=1;sc.far=50;scene.add(sun);scene.add(sun.target);
+  var sc=sun.shadow.camera;sc.left=-9;sc.right=9;sc.top=28;sc.bottom=-28;sc.near=1;sc.far=80;sun.shadow.mapSize.set(2048,2048);scene.add(sun);scene.add(sun.target);   // sombra cobre até ~48 à frente (antes parava a ~16 e dava para ver ela "nascendo")
   var gi=giRig(G.roupa,.068,true);gi.rotation.y=Math.PI;scene.add(gi);
   var monks=FG_MONK.map(function(){var m=fgMonkey();scene.add(m);return m;});
   if(noite)noiteLuz(scene,sun);
   var clouds=[];for(i=0;i<(noite?0:5);i++){var cl=fgNuvem();cl.userData={x:-17+i*8+Math.random()*3,y:12+Math.random()*4,dz:-46-Math.random()*12};scene.add(cl);clouds.push(cl);}
-  fg={r:r,scene:scene,cam:new T.PerspectiveCamera(52,1,.1,120),sun:sun,gi:gi,monks:monks,clouds:clouds,fly:[],mkNext:.35,mkN:0,chunks:[],obs:[],voos:[],lane:1,x:0,z:0,v:7.5,dist:0,next:-22,chunkZ:6,chunkK:0,
+  fg={r:r,scene:scene,cam:new T.PerspectiveCamera(52,1,.1,120),ceu:ceu,sun:sun,gi:gi,monks:monks,clouds:clouds,fly:[],mkNext:.35,mkN:0,chunks:[],obs:[],voos:[],lane:1,x:0,z:0,v:7.5,dist:0,next:-22,chunkZ:6,chunkK:0,
       dead:false,deadT:0,chase:1.1,t:0,last:performance.now(),raf:0,tilt:0,jy:0,jv:0,job:null};
   fgSize();fg.fx=fxPool(scene,48);fg.vmk=[];fg.fogo=fxInst(scene,320,X.fogo);fg.fumaca=fxInst(scene,240,X.fumaca);fg.cacos=fxInst(scene,480,X.cacos);
   while(fg.chunkZ>-80){var c=fgChunk(fg.chunkZ,fg.chunkK++);scene.add(c);fg.chunks.push({m:c,z0:fg.chunkZ});fg.chunkZ-=FG_CHUNK;}
@@ -5483,7 +5514,7 @@ function fgFree(o){o.traverse(function(m){if(m.isMesh){if(m.geometry!==unitBox&&
 function fgStop(){
   syncNav();musStop();goStop();
   noiteDesliga();
-  if(fg){try{cancelAnimationFrame(fg.raf);if(fg.scene.background&&fg.scene.background!==fgMats().sky)fg.scene.background.dispose();fgFree(fg.scene);fg.r.dispose();if(fg.r.forceContextLoss)fg.r.forceContextLoss();}catch(e){}fg=null;}
+  if(fg){try{cancelAnimationFrame(fg.raf);if(fg.ceu)fg.ceu.traverse(function(o){if(o.isPoints){o.geometry.dispose();o.material.dispose();}else if(o.isSprite){o.material.map.dispose();o.material.dispose();}});fgFree(fg.scene);fg.r.dispose();if(fg.r.forceContextLoss)fg.r.forceContextLoss();}catch(e){}fg=null;}
   $("fuga-canvas").textContent="";$("fuga-game").hidden=true;
 }
 function fgJump(){if(!fg||fg.dead||fg.jy>0)return;fg.jv=6.4;fg.jy=.001;$("fuga-hint").hidden=true;SFX.boing();fgPuff(fg.x,0,fg.z,3,.8,.1);}
@@ -5539,7 +5570,7 @@ function fgLoop(now){
   fgMats().blink.emissiveIntensity=(fg.t%.8)<.4?1.2:.05;
   for(i=0;i<fg.chunks.length;i++){var ch=fg.chunks[i];if(ch.m.caos)for(var ci=0;ci<ch.m.caos.length;ci++)fgCaosPasso(ch.m.caos[ci],dt,fg.z-(ch.z0+ch.m.caos[ci].z));}   // macacos aprontando pela cidade
   fgVeicPasso();fgCarroPasso(dt);fgVoosPasso(dt);fxInstStep(fg.fogo,dt);fxInstStep(fg.fumaca,dt);fxInstStep(fg.cacos,dt);
-  fg.sun.position.set(fg.x-4,14,fg.z+4);fg.sun.target.position.set(fg.x,0,fg.z-4);
+  fg.sun.position.set(fg.x-8,28,fg.z-4);fg.sun.target.position.set(fg.x,0,fg.z-20);fgCeuPasso(dt);
   fg.r.render(fg.scene,fg.cam);fg.raf=requestAnimationFrame(fgLoop);
 }
 (function(){
