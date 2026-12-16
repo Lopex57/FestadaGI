@@ -3521,8 +3521,22 @@ function bxEfeito(L,x){
 }
 var bxComboT=0;
 function bxCombo(n){var el2=$("bx-combo");el2.textContent=n+" seguidos!";el2.classList.remove("pop");void el2.offsetWidth;el2.classList.add("pop");clearTimeout(bxComboT);bxComboT=setTimeout(function(){el2.textContent="";},900);}
+// tela cheia só durante a luta (some a barra do navegador quando o celular está deitado). O navegador só deixa entrar
+// em tela cheia logo depois de um toque: tenta ao abrir o ringue e de novo no primeiro toque na luta.
+var bxTC={nosso:false};
+function bxTelaCheiaOn(){
+  var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;
+  try{var p=f.call(d,{navigationUI:"hide"});bxTC.nosso=true;if(p&&p.catch)p.catch(function(){bxTC.nosso=false;});}catch(e){bxTC.nosso=false;}
+}
+function bxTelaCheiaOff(){
+  if(!bxTC.nosso)return;bxTC.nosso=false;
+  var x=document.exitFullscreen||document.webkitExitFullscreen;
+  if(x&&(document.fullscreenElement||document.webkitFullscreenElement)){try{var p=x.call(document);if(p&&p.catch)p.catch(function(){});}catch(e){}}
+}
+$("boxe-game").addEventListener("pointerdown",function(){if(!$("boxe-game").hidden)bxTelaCheiaOn();},true);
 function bxAbreRingue(L){
-  $("boxe-game").hidden=false;$("bx-over").hidden=true;$("bx-centro").textContent="";$("bx-combo").textContent="";
+  $("boxe-game").hidden=false;bxTelaCheiaOn();$("bx-over").hidden=true;$("bx-centro").textContent="";$("bx-combo").textContent="";
   $("bx-nome-a").textContent=L.nomes[0]+(L.eu===0?" (você)":"");$("bx-nome-b").textContent=L.nomes[1]+(L.eu===1?" (você)":"");$("bx-quit").textContent="Sair";bxQuitArm=0;
   syncNav();
   if(!T){$("bx-centro").textContent="Este aparelho não conseguiu abrir o jogo.";return;}
@@ -3536,7 +3550,7 @@ function bxAbreRingue(L){
   var loop=function(now){if(bx.luta!==L)return;L.raf=requestAnimationFrame(loop);bxQuadro(L,now);};L.raf=requestAnimationFrame(loop);
 }
 function bxFechaRingue(L){
-  $("boxe-game").hidden=true;$("bx-over").hidden=true;$("bx-tut").hidden=true;
+  $("boxe-game").hidden=true;setTimeout(function(){if($("boxe-game").hidden)bxTelaCheiaOff();},500);   // se não abrir outra luta logo em seguida, sai da tela cheia$("bx-over").hidden=true;$("bx-tut").hidden=true;
   if(L){cancelAnimationFrame(L.raf);var V=L.v;if(V&&V.r){try{V.sc.traverse(function(m){if((m.isMesh||m.isPoints||m.isLine)&&m.geometry&&m.geometry!==unitBox&&m.geometry!==BXBOX&&m.geometry!==BX_FANTG&&m.geometry!==BX_XGEO)m.geometry.dispose();});
     V.mats.forEach(function(m){m.dispose();});V.texs.forEach(function(t){t.dispose();});V.r.dispose();if(V.r.forceContextLoss)V.r.forceContextLoss();}catch(e){}}L.v=null;}
   $("bx-canvas").textContent="";
