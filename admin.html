@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+/* Volta do login do Spotify: guarda o código para o painel e fecha esta aba. */
+(function(){var q=location.search;if(!/[?&]state=gisp_/.test(q))return;
+  var p=new URLSearchParams(q);try{localStorage.setItem("gi.sp.ret",JSON.stringify({code:p.get("code")||"",error:p.get("error")||"",state:p.get("state")||"",t:Date.now()}));}catch(e){}
+  history.replaceState(null,"",location.pathname);
+  try{window.close();}catch(e){}   // só fecha se a aba foi aberta pelo painel; senão o painel abre aqui mesmo
+})();
+</script>
 <title>Painel da festa da Gi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
