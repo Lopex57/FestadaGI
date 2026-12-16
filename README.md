@@ -29,7 +29,7 @@ O site é uma sequência de telas dentro de um único `index.html`:
 
 | Tela | O que faz |
 | --- | --- |
-| **Entrada** | O convidado digita nome e sobrenome. O aparelho recebe um identificador guardado no `localStorage`, então ele continua logado se recarregar a página. |
+| **Entrada** | O convidado digita só o nome (o sobrenome é opcional). O aparelho recebe um identificador guardado no `localStorage`, então ele continua logado se recarregar a página. |
 | **Início (hub)** | "Happy Birthday Giovana" escrito aos poucos em gradiente, taça e bolo balançando e um carrossel de fotos da Gi em círculo. Dali saem todas as outras opções. |
 | **Sobre a Gi** | **Linha do tempo** (fotos com ano, mostrando a idade da Gi em cada uma) e **Galeria**: cada convidado recebe 5 fotos sorteadas para dar "Amei" ou "Dislike" e, depois de votar nas 5, vê todas em grade e pode comentar. |
 | **Mural da festa** | O convidado tira foto ou escolhe do celular, e ela aparece na hora para todo mundo. Até 15 fotos por pessoa. |
