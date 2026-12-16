@@ -634,8 +634,8 @@ textarea.field{width:100%;min-height:130px;resize:vertical;font-weight:700;line-
     <form class="block stack" id="name-form">
       <h1>Como você se chama?</h1>
       <div>
-        <p class="label" id="lbl-name">Nome e sobrenome</p>
-        <input class="field" id="guest-name" type="text" maxlength="40" autocomplete="name" placeholder="Ex.: Maria Silva" aria-labelledby="lbl-name" style="width:100%">
+        <p class="label" id="lbl-name">Seu nome</p>
+        <input class="field" id="guest-name" type="text" maxlength="40" autocomplete="name" placeholder="Ex.: Maria" aria-labelledby="lbl-name" style="width:100%">
         <p class="msg" id="login-msg" role="alert" style="margin-top:8px" hidden></p>
       </div>
       <button class="btn wide" type="submit" id="login-btn">Entrar</button>
@@ -1499,7 +1499,7 @@ function register(){ // página aberta de novo com nome salvo: conta como recarg
     if(!queue.length)G.marks=ints(d.marked);
     saveG();renderGuest();pump();if(G.setup)cardOpen();
   },function(e){
-    if(/invalid/i.test((e&&e.message)||"")){var n=G.name;G=blankG("");saveG();sec="games";$("guest-name").value=n;renderGuest();loginMsg("Agora é preciso informar nome e sobrenome. Entre de novo.");return;}
+    if(/invalid/i.test((e&&e.message)||"")){var n=G.name;G=blankG("");saveG();sec="games";$("guest-name").value=n;renderGuest();loginMsg("Não consegui entrar com esse nome. Entre de novo.");return;}
     guestMsg("Sem conexão com o servidor. Verifique a internet e recarregue a página.");
   });
 }
@@ -1540,14 +1540,14 @@ function checkMe(){ // o organizador pode ter removido esta cartela
 $("play-btn").addEventListener("click",function(){bingoSeen=true;renderGuest();window.scrollTo(0,0);});
 $("name-form").addEventListener("submit",function(e){e.preventDefault();
   var v=$("guest-name").value.replace(/\s+/g," ").trim().slice(0,40), btn=$("login-btn");
-  if(norm(v).split(" ").filter(Boolean).length<2){loginMsg("Digite nome e sobrenome.");$("guest-name").focus();return;}
+  if(!norm(v)){loginMsg("Digite o seu nome.");$("guest-name").focus();return;}
   if(!sb){loginMsg("Não consegui carregar a página. Verifique a internet e recarregue.");return;}
   if(btn.disabled)return;
   btn.disabled=true;btn.textContent="Entrando…";loginMsg("");
   var done=function(){btn.disabled=false;btn.textContent="Entrar";};
   enter(v,pickAvatar).then(function(d){
     done();
-    if(d.taken){loginMsg("Já existe alguém com esse nome na festa. Troque o nome para continuar, por exemplo acrescentando outro sobrenome.");$("guest-name").focus();return;}
+    if(d.taken){loginMsg("Já existe alguém com esse nome na festa. Troque o nome para continuar, por exemplo acrescentando o sobrenome.");$("guest-name").focus();return;}
     G=blankG(v);G.av0=G.avatar;G.joined=true;G.marks=ints(d.marked);saveG();queue=[];saveQ();status={line:!!d.line,full:!!d.full};
     if(!afterLogin&&NAV_D[sec]==null)sec="home";
     renderGuest();window.scrollTo(0,0);
