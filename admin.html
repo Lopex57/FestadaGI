@@ -176,6 +176,12 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
 .fotos img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);box-shadow:0 0 0 5px var(--bg),0 0 0 7px var(--rose);margin:7px}
 .fotos .tools{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
 .sglist{display:flex;flex-direction:column;gap:10px}
+.spbox{display:flex;flex-direction:column;gap:10px;background:var(--tile);border-radius:16px;padding:14px}
+.spbox h3{font-size:1.15rem}
+.spauto{display:flex;gap:8px;align-items:center;font-weight:600;font-size:.9rem}
+.spauto input{width:18px;height:18px;accent-color:var(--good);flex:none}
+.sphelp{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.sphelp code{font-weight:700;color:var(--ink);background:#fff;border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .sgi{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:14px;background:var(--soft,#f8e8ea)}
 .sgi img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none}
 .sgi .tx{flex:1;min-width:0}
@@ -465,6 +471,26 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
       <div class="actions">
         <button class="btn" type="button" id="sg-copy">Copiar todos os links</button>
         <span class="note" id="sg-status" role="status"></span>
+      </div>
+      <div class="spbox" id="sp-box">
+        <h3>Playlist “Aniversário da Gi” no Spotify</h3>
+        <p class="note">Coloca as músicas desta lista numa playlist chamada “Aniversário da Gi”, na conta do Spotify que entrar aqui (use a conta da Gi para a playlist ficar no perfil dela). Se a playlist não existir, ela é criada. Música repetida não entra duas vezes, e remover uma música daqui não tira ela do Spotify.</p>
+        <div class="actions">
+          <button class="btn" type="button" id="sp-go">Entrar no Spotify e enviar</button>
+          <a class="btn quiet small" id="sp-open" target="_blank" rel="noopener" hidden>Abrir a playlist</a>
+          <button class="btn quiet small" type="button" id="sp-out" hidden>Sair do Spotify</button>
+        </div>
+        <label class="spauto"><input type="checkbox" id="sp-auto"> Enviar sozinho cada música nova enquanto este painel estiver aberto</label>
+        <p class="note" id="sp-st" role="status"></p>
+        <details class="fold" id="sp-cfg"><summary>Configurar o app do Spotify (uma vez só)</summary>
+          <ol class="note sphelp">
+            <li>Entre em developer.spotify.com/dashboard com a sua conta do Spotify e abra o seu app (ou crie um, marcando “Web API”).</li>
+            <li>Em Settings, no campo Redirect URIs, adicione exatamente este endereço e salve: <code id="sp-redir"></code></li>
+            <li>Em User Management, adicione o nome e o e-mail da conta que vai entrar aqui (por exemplo, a da Gi).</li>
+            <li>Copie o Client ID do app e cole aqui embaixo.</li>
+          </ol>
+          <div class="row"><input class="field" id="sp-cid" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Client ID do app do Spotify" aria-label="Client ID do app do Spotify"><button class="btn quiet small" type="button" id="sp-cid-save">Salvar</button></div>
+        </details>
       </div>
       <div class="sglist" id="sglist"></div>
     </div>
@@ -1047,7 +1073,7 @@ function refreshSongs(){
   sb.from("bingo_songs").select("id,name,track_id,title,artists,cover,note,updated_at").order("updated_at",{ascending:true}).limit(1000).then(function(r){
     if(r.error||!Array.isArray(r.data))return;
     var next=r.data.filter(function(x){return x&&typeof x.id==="string"&&/^[A-Za-z0-9]{22}$/.test(x.track_id||"");});
-    if(sgItems&&JSON.stringify(next)===JSON.stringify(sgItems))return;sgItems=next;render();
+    if(sgItems&&JSON.stringify(next)===JSON.stringify(sgItems))return;sgItems=next;render();spSoon();
   },function(){});
 }
 function sgStatus(t){$("sg-status").textContent=t||"";}
@@ -1074,6 +1100,142 @@ $("sg-copy").addEventListener("click",function(){
   function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");ok();}catch(e){sgStatus("Não consegui copiar.");}ta.remove();}
 });
+/* ---------- Spotify: playlist “Aniversário da Gi” ----------
+   Login com PKCE (sem segredo no site). O Spotify volta para a página inicial do site,
+   que guarda o código no localStorage e fecha a aba; este painel pega o código e troca pelo token. */
+var SP_NAME="Aniversário da Gi", SP_API="https://api.spotify.com/v1", SP_ACC="https://accounts.spotify.com";
+var SP_SCOPE="playlist-read-private playlist-modify-private playlist-modify-public";
+var SP_CLIENT_ID=""; // pode fixar aqui o Client ID; se ficar vazio, usa o que foi salvo no painel
+var SP_REDIR=(function(){try{return window.top.location.origin+"/";}catch(e){return location.origin+"/";}})();
+var spBusy=false, spAgain=false, spTimer=null, spWant=false;
+function lget(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lset(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+function ljson(k){try{return JSON.parse(lget(k)||"null");}catch(e){return null;}}
+function spCid(){return (SP_CLIENT_ID||lget("gi.sp.cid")||"").trim();}
+function spTok(){var t=ljson("gi.sp.tok");return t&&t.a?t:null;}
+function spSt(t){$("sp-st").textContent=t||"";}
+function spUi(){
+  var tok=spTok(),cid=spCid();
+  $("sp-go").textContent=tok?"Enviar as músicas para o Spotify":"Entrar no Spotify e enviar";
+  $("sp-go").disabled=spBusy;
+  $("sp-out").hidden=!tok;
+  var pl=ljson("gi.sp.pl");$("sp-open").hidden=!(tok&&pl&&pl.id);if(pl&&pl.id)$("sp-open").href="https://open.spotify.com/playlist/"+pl.id;
+  $("sp-auto").checked=lget("gi.sp.auto")==="1";
+  $("sp-redir").textContent=SP_REDIR;
+  if(document.activeElement!==$("sp-cid"))$("sp-cid").value=cid;
+  if(!cid)$("sp-cfg").open=true;
+}
+function b64url(buf){var s="",b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a);}
+async function spLogin(){
+  var cid=spCid();if(!cid){$("sp-cfg").open=true;spSt("Primeiro cole o Client ID do app do Spotify (veja “Configurar o app do Spotify”).");$("sp-cid").focus();return;}
+  if(!window.crypto||!crypto.subtle){spSt("Este navegador não consegue entrar no Spotify. Abra o painel pelo endereço https do site.");return;}
+  var ver=rnd(48),state="gisp_"+rnd(12),ch=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ver)));
+  lset("gi.sp.pkce",JSON.stringify({v:ver,s:state,r:SP_REDIR,c:cid,t:Date.now()}));lset("gi.sp.ret",null);
+  var url=SP_ACC+"/authorize?"+new URLSearchParams({client_id:cid,response_type:"code",redirect_uri:SP_REDIR,scope:SP_SCOPE,state:state,code_challenge_method:"S256",code_challenge:ch}).toString();
+  spWant=true;
+  var w=null;try{w=window.open(url,"gisp","width=520,height=760");}catch(e){}
+  if(w){spSt("Entre na conta do Spotify na janela que abriu e toque em “Concordo”. Depois volte para cá.");}
+  else{spSt("Abrindo o Spotify…");try{window.top.location.href=url;}catch(e){location.href=url;}}
+}
+async function spCheckRet(){
+  var ret=ljson("gi.sp.ret"),pk=ljson("gi.sp.pkce");if(!ret)return;
+  lset("gi.sp.ret",null);
+  if(!pk||ret.state!==pk.s){spSt("O login no Spotify não bateu com este painel. Tente entrar de novo.");return;}
+  lset("gi.sp.pkce",null);
+  if(ret.error||!ret.code){spSt(ret.error==="access_denied"?"Login no Spotify cancelado.":"O Spotify recusou o login ("+(ret.error||"sem código")+"). Confira o Redirect URI no app do Spotify.");return;}
+  spSt("Conectando ao Spotify…");
+  try{
+    var r=await fetch(SP_ACC+"/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:new URLSearchParams({grant_type:"authorization_code",code:ret.code,redirect_uri:pk.r,client_id:pk.c,code_verifier:pk.v})});
+    var j=await r.json().catch(function(){return {};});
+    if(!r.ok||!j.access_token){spSt("Não consegui entrar no Spotify ("+(j.error_description||j.error||r.status)+").");return;}
+    lset("gi.sp.tok",JSON.stringify({a:j.access_token,r:j.refresh_token||"",exp:Date.now()+(j.expires_in||3600)*1000,c:pk.c}));
+    lset("gi.sp.pl",null);spUi();spSt("Spotify conectado.");spWant=true;spSoon(50);
+  }catch(e){spSt("Sem conexão com o Spotify.");}
+}
+async function spAccess(force){
+  var t=spTok();if(!t)return null;
+  if(!force&&Date.now()<t.exp-60000)return t.a;
+  if(!t.r){lset("gi.sp.tok",null);spUi();return null;}
+  var r=await fetch(SP_ACC+"/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({grant_type:"refresh_token",refresh_token:t.r,client_id:t.c||spCid()})});
+  var j=await r.json().catch(function(){return {};});
+  if(!r.ok||!j.access_token){if(r.status===400||r.status===401){lset("gi.sp.tok",null);spUi();}return null;}
+  lset("gi.sp.tok",JSON.stringify({a:j.access_token,r:j.refresh_token||t.r,exp:Date.now()+(j.expires_in||3600)*1000,c:t.c}));
+  return j.access_token;
+}
+function SpErr(status,msg){this.status=status;this.message=msg;}
+async function spApi(method,path,body,tries){
+  tries=tries||0;var a=await spAccess(false);if(!a)throw new SpErr(401,"login");
+  var r=await fetch(/^https:/.test(path)?path:SP_API+path,{method:method,headers:Object.assign({Authorization:"Bearer "+a},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===401&&tries<1){var a2=await spAccess(true);if(!a2)throw new SpErr(401,"login");return spApi(method,path,body,tries+1);}
+  if(r.status===429&&tries<4){var w=Math.min(30,Number(r.headers.get("Retry-After"))||2);await new Promise(function(f){setTimeout(f,w*1000);});return spApi(method,path,body,tries+1);}
+  if(r.status>=500&&tries<2){await new Promise(function(f){setTimeout(f,1500);});return spApi(method,path,body,tries+1);}
+  var j=null;if(r.status!==204)j=await r.json().catch(function(){return null;});
+  if(!r.ok)throw new SpErr(r.status,(j&&j.error&&(j.error.message||j.error))||("HTTP "+r.status));
+  return j;
+}
+async function spPlaylist(me){
+  var pl=ljson("gi.sp.pl");
+  if(pl&&pl.id&&pl.u===me){
+    try{var p=await spApi("GET","/playlists/"+pl.id+"?fields=id,name,owner(id)");if(p&&p.owner&&p.owner.id===me)return {id:p.id,novo:false};}catch(e){if(e.status===401)throw e;}
+  }
+  var next="/me/playlists?limit=50",found=null,guard=0;
+  while(next&&!found&&guard++<40){
+    var pg=await spApi("GET",next);
+    (pg&&pg.items||[]).forEach(function(x){if(!found&&x&&x.name===SP_NAME&&x.owner&&x.owner.id===me)found=x.id;});
+    next=pg&&pg.next||null;
+  }
+  var novo=false;
+  if(!found){
+    var c=await spApi("POST","/me/playlists",{name:SP_NAME,public:false,description:"Músicas que os convidados escolheram para a Gi."});
+    found=c&&c.id;novo=true;if(!found)throw new SpErr(0,"Não consegui criar a playlist.");
+  }
+  lset("gi.sp.pl",JSON.stringify({id:found,u:me}));return {id:found,novo:novo};
+}
+async function spHave(id){
+  var have={},next="/playlists/"+id+"/items?limit=50",guard=0;
+  while(next&&guard++<60){
+    var pg=await spApi("GET",next);
+    (pg&&pg.items||[]).forEach(function(x){var t=x&&(x.item||x.track);if(t&&t.id)have[t.id]=1;});
+    next=pg&&pg.next||null;
+  }
+  return have;
+}
+async function spSync(){
+  if(spBusy){spAgain=true;return;}
+  if(!spTok()||!sgItems)return;
+  spBusy=true;spUi();spSt("Enviando para o Spotify…");
+  try{
+    var me=await spApi("GET","/me");if(!me||!me.id)throw new SpErr(0,"Não consegui ler a conta do Spotify.");
+    var pl=await spPlaylist(me.id),have=pl.novo?{}:await spHave(pl.id),miss=[],seen={};
+    sgItems.forEach(function(t){var id=t.track_id;if(!have[id]&&!seen[id]){seen[id]=1;miss.push("spotify:track:"+id);}});
+    for(var i=0;i<miss.length;i+=100)await spApi("POST","/playlists/"+pl.id+"/items",{uris:miss.slice(i,i+100)});
+    var total=Object.keys(have).length+miss.length,quem=me.display_name||me.id;
+    spSt((pl.novo?"Playlist “"+SP_NAME+"” criada na conta "+quem+". ":"")+(miss.length?(miss.length===1?"1 música adicionada":miss.length+" músicas adicionadas"):"Nenhuma música nova")+". A playlist tem "+total+(total===1?" música.":" músicas."));
+  }catch(e){
+    if(e&&e.status===401){spSt("A sessão do Spotify acabou. Toque em “Entrar no Spotify e enviar”.");lset("gi.sp.tok",null);}
+    else if(e&&e.status===403)spSt("O Spotify não deixou (403). Confira se a conta está em User Management no app do Spotify, e saia e entre de novo.");
+    else spSt("Não consegui enviar para o Spotify"+(e&&e.message?" ("+e.message+")":"")+".");
+  }
+  spBusy=false;spUi();
+  if(spAgain){spAgain=false;spSoon(1500);}
+}
+function spSoon(ms){ // chamado quando a lista muda: só envia sozinho se o modo automático estiver ligado (ou logo depois do login)
+  if(!spTok()||!sgItems)return;
+  if(!spWant&&lget("gi.sp.auto")!=="1")return;
+  spWant=false;clearTimeout(spTimer);spTimer=setTimeout(spSync,ms==null?2500:ms);
+}
+$("sp-go").addEventListener("click",function(){if(spTok()){spSync();}else{spLogin();}});
+$("sp-out").addEventListener("click",function(){lset("gi.sp.tok",null);lset("gi.sp.pl",null);spSt("Saiu do Spotify neste aparelho.");spUi();});
+$("sp-auto").addEventListener("change",function(){lset("gi.sp.auto",this.checked?"1":null);if(this.checked)spSoon(300);});
+$("sp-cid-save").addEventListener("click",function(){var v=$("sp-cid").value.trim();
+  if(v&&!/^[0-9a-f]{32}$/i.test(v)){spSt("Esse Client ID não parece certo: são 32 letras e números.");return;}
+  lset("gi.sp.cid",v||null);spSt(v?"Client ID salvo neste aparelho.":"Client ID apagado.");spUi();});
+window.addEventListener("storage",function(e){if(e.key==="gi.sp.ret"&&e.newValue)spCheckRet();if(e.key==="gi.sp.tok")spUi();});
+window.addEventListener("focus",function(){spCheckRet();});
+spUi();spCheckRet();
 /* ---------- Boxe dos macacos ---------- */
 var bxaLobby=[],bxaLutas=null,bxaCh=null;
 function bxaEntra(){ // só observa o lobby (não aparece para os convidados)
