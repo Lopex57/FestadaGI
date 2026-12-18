@@ -502,7 +502,7 @@ td .who{display:flex;align-items:center;gap:8px;font-weight:600}
       </div>
       <div class="sglist" id="sglist"></div>
     </div>
-    <div class="card">
+    <div class="card" hidden>
       <div class="head"><h2>Playlist da Gi</h2><span class="pill" id="pl-count"></span></div>
       <p class="note">As músicas que a Gi recomenda. Os convidados veem e ouvem na aba “Playlist da Gi”, mas não podem adicionar, mudar nem remover nada.</p>
       <input class="field" id="pl-q" type="search" maxlength="200" autocomplete="off" placeholder="Buscar música ou colar link do Spotify" aria-label="Buscar música para a playlist da Gi">
@@ -1059,12 +1059,12 @@ function renderGal(){
       if(v&&(!/^\d{4}$/.test(v)||!(y>=1950&&y<=2100))){gStatus("Ano inválido. Use 4 dígitos, como 2005.");yr.value=f.year||"";return;}
       galCall("bingo_gallery_year",{p_pin:PIN,p_id:f.id,p_year:y}).then(function(ok){if(ok)gStatus(y?"Ano salvo: a foto entrou na linha do tempo.":"Ano removido: a foto fica só na galeria.");});});
     fig.appendChild(yr);
-    // texto do verso: aparece quando o convidado vira a foto na linha do tempo
-    var cap=el("textarea","field");cap.rows=3;cap.maxLength=300;cap.placeholder="Texto do verso (aparece ao virar a foto na linha do tempo)";cap.value=f.caption||"";
-    cap.setAttribute("aria-label","Texto do verso da foto "+(i+1));cap.style.width="100%";cap.style.fontSize=".85rem";fig.appendChild(cap);
+    // legenda: aparece embaixo da foto na linha do tempo
+    var cap=el("textarea","field");cap.rows=3;cap.maxLength=300;cap.placeholder="Legenda (aparece embaixo da foto na linha do tempo)";cap.value=f.caption||"";
+    cap.setAttribute("aria-label","Legenda da foto "+(i+1));cap.style.width="100%";cap.style.fontSize=".85rem";fig.appendChild(cap);
     var ct=el("div","tools"),sv=el("button","btn quiet small","Salvar texto"),rmv=el("button","btn danger small","Remover texto");sv.type=rmv.type="button";rmv.hidden=!f.caption;
-    sv.addEventListener("click",function(){var v=cap.value.trim();galCall("bingo_gallery_caption",{p_pin:PIN,p_id:f.id,p_text:v}).then(function(ok){if(ok)gStatus(v?"Texto do verso salvo.":"Texto do verso removido.");});});
-    rmv.addEventListener("click",function(){cap.value="";galCall("bingo_gallery_caption",{p_pin:PIN,p_id:f.id,p_text:""}).then(function(ok){if(ok)gStatus("Texto do verso removido.");});});
+    sv.addEventListener("click",function(){var v=cap.value.trim();galCall("bingo_gallery_caption",{p_pin:PIN,p_id:f.id,p_text:v}).then(function(ok){if(ok)gStatus(v?"Legenda salva.":"Legenda removida.");});});
+    rmv.addEventListener("click",function(){cap.value="";galCall("bingo_gallery_caption",{p_pin:PIN,p_id:f.id,p_text:""}).then(function(ok){if(ok)gStatus("Legenda removida.");});});
     ct.appendChild(sv);ct.appendChild(rmv);fig.appendChild(ct);
     var tools=el("div","tools");
     [["←","Mover para antes",-1],["→","Mover para depois",1]].forEach(function(m){var b=el("button","btn quiet small",m[0]);b.type="button";b.setAttribute("aria-label",m[1]);b.disabled=(m[2]<0&&i===0)||(m[2]>0&&i===n-1);
