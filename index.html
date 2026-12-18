@@ -429,18 +429,11 @@ button.sg-sel{cursor:pointer}
 .tl-it:last-child{margin-bottom:6px}
 .tl-it.in{opacity:1;transform:none}
 .tl-it::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#FFFDF8;border:3px solid #C8423B;box-sizing:border-box}
-.tl-ph{width:calc(50% - 22px);padding:0;border:0;background:none;cursor:pointer;transform:rotate(-2deg);perspective:900px;font:inherit;color:inherit}
+.tl-ph{width:calc(50% - 22px);transform:rotate(-2deg)}
 .tl-it.r .tl-ph{margin-left:auto;transform:rotate(2deg)}
-.tl-flip{position:relative;display:block;transition:transform .6s cubic-bezier(.3,.7,.25,1);transform-style:preserve-3d}
-.tl-ph.flipped .tl-flip{transform:rotateY(180deg)}
-.tl-front,.tl-back{display:block;background:#fff;padding:6px 6px 26px;box-shadow:0 10px 20px -14px rgba(30,27,24,.75);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.tl-front{display:block;background:#fff;padding:6px 6px 26px;box-shadow:0 10px 20px -14px rgba(30,27,24,.75)}
+.tl-front p{margin:5px 2px -18px;font-family:"Caveat",cursive;font-weight:700;font-size:1.15rem;line-height:1.05;color:#1E1B18;text-align:center;overflow-wrap:anywhere}
 .tl-front img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#E9E4DA}
-.tl-back{position:absolute;inset:0;transform:rotateY(180deg);background:#FBF6EC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 10px;text-align:center;overflow:hidden;
-  background-image:repeating-linear-gradient(#FBF6EC 0 21px,#eadfcd 21px 22px)}
-.tl-back p{margin:0;font-family:"Caveat",cursive;font-weight:700;font-size:1.3rem;line-height:1.05;color:#1E1B18;overflow-wrap:anywhere}
-.tl-back small{font-family:"Caveat",cursive;font-weight:700;font-size:1.05rem;color:#B5362E}
-.tl-back.vazio p{color:#B5362E}
-@media (prefers-reduced-motion:reduce){.tl-flip{transition:none}}
 .tl-cap{position:absolute;top:50%;transform:translateY(-50%);width:calc(50% - 26px)}
 .tl-it.l .tl-cap{left:calc(50% + 22px);text-align:left}
 .tl-it.r .tl-cap{right:calc(50% + 22px);text-align:right}
@@ -2041,19 +2034,17 @@ function renderTimeline(){
   var list=gal.map(function(g,i){return {g:g,i:i};}).filter(function(x){return x.g.year;});
   list.sort(function(a,b){return a.g.year-b.g.year||a.i-b.i;});
   $("tl-note").textContent=!gal.length?"As fotos ainda não foram colocadas. Volte daqui a pouco.":
-    (list.length?"Role para ver a Gi crescendo. Toque numa foto para virar e ler o verso.":"A linha do tempo ainda está sendo montada. Enquanto isso, veja a Galeria.");
+    (list.length?"Role para ver a Gi crescendo.":"A linha do tempo ainda está sendo montada. Enquanto isso, veja a Galeria.");
   var sig=list.map(function(x){return x.g.id+":"+x.g.year+":"+(x.g.cap||"");}).join()+"|"+giBirth;
   if(sig===tlSig&&$("tl").childNodes.length===list.length)return;tlSig=sig;
   var ol=$("tl");ol.textContent="";if(tlObs)tlObs.disconnect();
   tlObs="IntersectionObserver" in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");tlObs.unobserve(e.target);}});},{threshold:.05,rootMargin:"0px 0px 80px 0px"}):null;
   list.forEach(function(x,k){
-    var li=el("li","tl-it "+(k%2?"r":"l")),b=el("button","tl-ph"),im=el("img"),cap=el("div","tl-cap"),age=ageTxt(x.g.year);
-    var fl=el("span","tl-flip"),fr=el("span","tl-front"),bk=el("span","tl-back"+(x.g.cap?"":" vazio")),txt=x.g.cap||"♥";
-    b.type="button";b.setAttribute("aria-pressed","false");b.setAttribute("aria-label","Foto de "+x.g.year+(age?", "+age:"")+". Virar para ler o verso");
-    im.src=x.g.thumb;im.alt="";im.loading="lazy";fr.appendChild(im);
-    bk.appendChild(el("p",null,txt));bk.appendChild(el("small",null,x.g.year+(age?" · "+age:"")));
-    fl.appendChild(fr);fl.appendChild(bk);b.appendChild(fl);
-    b.addEventListener("click",function(){var on=!b.classList.contains("flipped");b.classList.toggle("flipped",on);b.setAttribute("aria-pressed",on?"true":"false");});
+    var li=el("li","tl-it "+(k%2?"r":"l")),b=el("div","tl-ph"),im=el("img"),cap=el("div","tl-cap"),age=ageTxt(x.g.year);
+    var fr=el("span","tl-front");
+    im.src=x.g.thumb;im.alt="Foto de "+x.g.year+(age?", "+age:"");im.loading="lazy";fr.appendChild(im);
+    if(x.g.cap)fr.appendChild(el("p",null,x.g.cap));
+    b.appendChild(fr);
     cap.appendChild(el("span","tl-y",String(x.g.year)));if(age)cap.appendChild(el("span","tl-a",age));
     li.appendChild(b);li.appendChild(cap);ol.appendChild(li);
     if(tlObs)tlObs.observe(li);else li.classList.add("in");
