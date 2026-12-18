@@ -1951,12 +1951,12 @@ function renderTimeline(){
   var ol=$("tl");ol.textContent="";if(tlObs)tlObs.disconnect();
   tlObs="IntersectionObserver" in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");tlObs.unobserve(e.target);}});},{threshold:.05,rootMargin:"0px 0px 80px 0px"}):null;
   list.forEach(function(x,k){
-    var li=el("li","tl-it "+(k%2?"r":"l")),b=el("div","tl-ph"),im=el("img"),cap=el("div","tl-cap"),age=ageTxt(x.g.year);
+    var li=el("li","tl-it "+(k%2?"r":"l")),b=el("div","tl-ph"),im=el("img"),cap=el("div","tl-cap");
     var fr=el("span","tl-front");
-    im.src=x.g.thumb;im.alt="Foto de "+x.g.year+(age?", "+age:"");im.loading="lazy";fr.appendChild(im);
+    im.src=x.g.thumb;im.alt="Foto de "+x.g.year;im.loading="lazy";fr.appendChild(im);
     if(x.g.cap)fr.appendChild(el("p",null,x.g.cap));
     b.appendChild(fr);
-    cap.appendChild(el("span","tl-y",String(x.g.year)));if(age)cap.appendChild(el("span","tl-a",age));
+    cap.appendChild(el("span","tl-y",String(x.g.year)));
     li.appendChild(b);li.appendChild(cap);ol.appendChild(li);
     if(tlObs)tlObs.observe(li);else li.classList.add("in");
   });
