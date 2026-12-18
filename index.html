@@ -379,27 +379,6 @@ button.sg-sel{cursor:pointer}
 .sg-note{margin:0;font-family:"Caveat",cursive;font-weight:700;font-size:1.35rem;line-height:1.15;color:#1E1B18}
 .sg-who{margin:0;font-family:"Archivo",sans-serif;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:#B5362E;font-weight:700}
 .sg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.sg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1.5px solid #1E1B18;border-radius:999px;background:#FFFDF8}
-.sg-tabs button{border:0;border-radius:999px;min-height:44px;padding:8px 10px;background:none;color:#5E554C;font-family:"Archivo",sans-serif;font-weight:700;font-size:.92rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .2s,color .2s}
-.sg-tabs button[aria-selected="true"]{background:#C8423B;color:#FFFDF8}
-.sg-tabs button:focus-visible{outline:2px solid #1E1B18;outline-offset:2px}
-.sg-tabs .n{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#EFE6D8;color:#5E554C;font-size:.75rem;display:inline-grid;place-items:center}
-.sg-tabs button[aria-selected="true"] .n{background:rgba(255,253,248,.25);color:#FFFDF8}
-.pl-hero{display:flex;flex-direction:column;gap:6px}
-.pl-hero h2{margin:0}
-.pl-hero .note{margin:0}
-.pl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.pl-item{border:1.5px solid #DCCFBC;border-radius:14px;background:#FFFDF8;padding:10px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s}
-.pl-item.on{border-color:#C8423B;box-shadow:0 0 0 2px rgba(200,66,59,.12)}
-.pl-item .sg-head{gap:10px}
-.pl-num{flex:none;width:22px;text-align:center;font-family:"Caveat",cursive;font-weight:700;font-size:1.5rem;color:#B5362E;line-height:1}
-.pl-item img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:#E9E4DA}
-.pl-gi{margin:0;padding-left:32px}
-.pl-gi small{display:block;font-family:"Archivo",sans-serif;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#B5362E;font-weight:700;margin-bottom:2px}
-.pl-gi span{font-family:"Caveat",cursive;font-weight:700;font-size:1.3rem;line-height:1.15;color:#1E1B18}
-.pl-sp{padding-left:32px;margin:0;font-size:.85rem}
-.pl-sp a{color:#5E554C;font-weight:700}
-.pl-empty{text-align:center;padding:22px 12px;border:1.5px dashed #DCCFBC;border-radius:14px;color:#5E554C}
 .sg-h{margin:14px 0 0;font-family:"Caveat",cursive;font-weight:700;font-size:1.9rem;color:#B5362E}
 /* Mural da festa */
 .mu-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -658,11 +637,7 @@ textarea.field{width:100%;min-height:130px;resize:vertical;font-weight:700;line-
   <section class="screen" id="s-song" hidden>
     <div class="block stack">
       <h1>Uma música para a Gi</h1>
-      <div class="sg-tabs" role="tablist" aria-label="Músicas">
-        <button type="button" role="tab" id="sg-tab-ded" aria-controls="sg-pane-ded" aria-selected="true">Dedicatórias</button>
-        <button type="button" role="tab" id="sg-tab-pl" aria-controls="sg-pane-pl" aria-selected="false" tabindex="-1">Playlist da Gi</button>
-      </div>
-      <div class="stack" id="sg-pane-ded" role="tabpanel" aria-labelledby="sg-tab-ded">
+      <div class="stack" id="sg-pane-ded">
       <div id="sg-mine" hidden>
         <p class="label">Sua dedicatória</p>
         <div class="sg-item mine" id="sg-mine-card"></div>
@@ -690,15 +665,6 @@ textarea.field{width:100%;min-height:130px;resize:vertical;font-weight:700;line-
       <h2 class="sg-h">Dedicatórias da festa</h2>
       <p class="note" id="sg-count"></p>
       <ul class="sg-list" id="sg-list"></ul>
-      </div>
-      <div class="stack" id="sg-pane-pl" role="tabpanel" aria-labelledby="sg-tab-pl" hidden>
-        <div class="pl-hero">
-          <h2 class="sg-h">A playlist da Gi</h2>
-          <p class="note">As músicas que a Gi ama e recomenda para você. Toque no ▶ para ouvir um trecho.</p>
-        </div>
-        <button class="btn wide" type="button" id="pl-all" hidden>▶ Ouvir em sequência</button>
-        <p class="note" id="pl-count" role="status"></p>
-        <ol class="pl-list" id="pl-list"></ol>
       </div>
     </div>
     <button class="btn ghost wide" type="button" data-home>Voltar ao início</button>
@@ -1676,7 +1642,7 @@ var sgAudio=new Audio(), sgLast={}, sgNow="", sgWait="", sgPrev={}, sgNoPrev={},
 sgAudio.preload="none";
 var PLAY_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     PAUSE_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
-$("hub-song").addEventListener("click",function(){sgEdit=false;sgPick=null;plSetAuto(false);goSec("song");});
+$("hub-song").addEventListener("click",function(){sgEdit=false;sgPick=null;goSec("song");});
 function sgOkId(x){return typeof x==="string"&&/^[A-Za-z0-9]{22}$/.test(x);}
 function sgOkCover(x){return typeof x==="string"&&/^https:\/\/i\.scdn\.co\/image\/[A-Za-z0-9]+$/.test(x);}
 function sgOkPrev(x){return typeof x==="string"&&/^https:\/\/[a-z0-9.-]+\.(scdn\.co|apple\.com|mzstatic\.com|dzcdn\.net)\//i.test(x);}
@@ -1687,7 +1653,7 @@ function sgIcons(){
     b.classList.toggle("on",on);b.classList.toggle("wait",w);b.classList.toggle("na",na&&!on&&!w);
     var want=on?"p":"l";if(b.dataset.ic!==want){b.dataset.ic=want;b.innerHTML=on?PAUSE_SVG:PLAY_SVG;}
     b.setAttribute("aria-label",(on?"Pausar ":"Ouvir ")+(b.dataset.title||"música"));
-    var li=b.closest("li");if(li&&(li.parentNode===$("sg-res")||li.classList.contains("pl-item")))li.classList.toggle("on",on);
+    var li=b.closest("li");if(li&&(li.parentNode===$("sg-res")))li.classList.toggle("on",on);
   });
 }
 function sgStop(){sgWait="";if(sgNow||!sgAudio.paused){try{sgAudio.pause();}catch(e){}}sgNow="";sgIcons();}
@@ -1708,67 +1674,13 @@ function sgToggle(t){
   sb.functions.invoke("spotify-search",{body:{preview:{id:t.id,name:t.title,artists:t.artists}}}).then(function(r){
     var d=r&&r.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(e){d=null;}}
     var url=d&&sgOkPrev(d.preview)?d.preview:"";if(sgWait!==id)return;
-    if(url){sgPrev[id]=url;sgStart(id,url);}else{sgWait="";sgNoPrev[id]=1;sgIcons();sgShowNa(t);if(plAuto)plNext(id);}
+    if(url){sgPrev[id]=url;sgStart(id,url);}else{sgWait="";sgNoPrev[id]=1;sgIcons();sgShowNa(t);}
   },function(){if(sgWait===id){sgWait="";sgIcons();}});
 }
 function sgShowNa(t){
   var b=document.querySelector('#s-song .sg-play[data-track="'+t.id+'"]');if(!b)return;var box=b.closest(".sg-item,li");if(!box||box.querySelector(".sg-na"))return;
   var p=el("p","sg-na","Sem trecho para ouvir aqui. ");var a=el("a",null,"Ouvir no Spotify");a.href="https://open.spotify.com/track/"+t.id;a.target="_blank";a.rel="noopener";p.appendChild(a);box.appendChild(p);
 }
-/* ---------- Playlist da Gi: músicas que o organizador cadastra no painel; os convidados só ouvem ---------- */
-var plItems=null, plAt=0, plSig="", plAuto=false, sgTab="ded";
-function loadPl(force){
-  if(!sb){if(!plItems){plItems=[];renderPl();}return;}
-  if(!force&&plItems&&Date.now()-plAt<15000)return;plAt=Date.now();
-  sb.from("bingo_gi_playlist").select("id,track_id,title,artists,cover,note,ord,created_at").order("ord",{ascending:true}).order("created_at",{ascending:true}).limit(300).then(function(r){
-    if(r.error||!Array.isArray(r.data)){if(!plItems){plItems=[];renderPl();}return;}
-    plItems=r.data.filter(function(x){return x&&typeof x.id==="string"&&sgOkId(x.track_id)&&typeof x.title==="string";}).map(function(x){
-      return {id:x.track_id,title:x.title.slice(0,200),artists:String(x.artists||"").slice(0,300),cover:sgOkCover(x.cover)?x.cover:"",note:String(x.note||"").slice(0,200)};});
-    renderPl();
-  },function(){if(!plItems){plItems=[];renderPl();}});
-}
-function plSetAuto(on){plAuto=on;var b=$("pl-all");b.textContent=on?"■ Parar a sequência":"▶ Ouvir em sequência";b.classList.toggle("ghost",on);}
-function plNext(id){ // toca o trecho seguinte da playlist (pula as que não têm trecho)
-  if(!plAuto||!plItems)return;var i=-1;for(var k=0;k<plItems.length;k++)if(plItems[k].id===id){i=k;break;}
-  for(var j=i+1;j<plItems.length;j++){if(!sgNoPrev[plItems[j].id]){sgToggle(plItems[j]);plScroll(plItems[j].id);return;}}
-  plSetAuto(false);sgIcons();
-}
-function plScroll(id){var b=document.querySelector('#pl-list .sg-play[data-track="'+id+'"]');if(b){try{b.closest("li").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}}}
-sgAudio.addEventListener("ended",function(){if(plAuto&&sgTab==="pl")plNext(sgAudio.dataset.id||"");});
-function renderPl(){
-  var n=plItems?plItems.length:0;
-  if(sec!=="song")return;
-  $("pl-all").hidden=n<2;
-  $("pl-count").textContent=!plItems?"Carregando…":"";$("pl-count").hidden=!!plItems;
-  var sig=plItems?plItems.map(function(t){return t.id+t.note;}).join():"";if(sig===plSig)return;plSig=sig;
-  var ol=$("pl-list");ol.textContent="";
-  if(plItems&&!n){var e=el("li","pl-empty","A Gi ainda está escolhendo as músicas dela. Volte daqui a pouco!");ol.appendChild(e);sgIcons();return;}
-  (plItems||[]).forEach(function(t,i){
-    var li=el("li","pl-item"),h=sgHead(t,null);h.insertBefore(el("span","pl-num",String(i+1)),h.firstChild);
-    h.querySelector(".sg-play").addEventListener("click",function(){if(plAuto&&sgNow!==t.id)return;if(plAuto)plSetAuto(false);},true);
-    li.appendChild(h);
-    if(t.note){var g=el("p","pl-gi");g.appendChild(el("small",null,"A Gi diz"));g.appendChild(el("span",null,"“"+t.note+"”"));li.appendChild(g);}
-    var sp=el("p","pl-sp"),a=el("a",null,"Ouvir completa no Spotify");a.href="https://open.spotify.com/track/"+t.id;a.target="_blank";a.rel="noopener";sp.appendChild(a);li.appendChild(sp);
-    ol.appendChild(li);
-  });
-  sgIcons();
-}
-function sgSetTab(t,focus){
-  if(t!==sgTab){sgStop();plSetAuto(false);}sgTab=t;
-  var d=t==="ded";$("sg-pane-ded").hidden=!d;$("sg-pane-pl").hidden=d;
-  [["sg-tab-ded",d],["sg-tab-pl",!d]].forEach(function(x){var b=$(x[0]);b.setAttribute("aria-selected",x[1]?"true":"false");b.tabIndex=x[1]?0:-1;});
-  if(focus)$(d?"sg-tab-ded":"sg-tab-pl").focus();
-  if(!d){loadPl();renderPl();}
-}
-$("sg-tab-ded").addEventListener("click",function(){sgSetTab("ded");});
-$("sg-tab-pl").addEventListener("click",function(){sgSetTab("pl");});
-$("s-song").querySelector(".sg-tabs").addEventListener("keydown",function(e){if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();sgSetTab(sgTab==="ded"?"pl":"ded",true);}});
-$("pl-all").addEventListener("click",function(){
-  if(plAuto){plSetAuto(false);sgStop();return;}
-  if(!plItems||!plItems.length)return;plSetAuto(true);
-  var first=plItems.filter(function(t){return !sgNoPrev[t.id];})[0];if(!first){plSetAuto(false);return;}
-  if(sgNow===first.id&&!sgAudio.paused)return;sgStop();sgToggle(first);plScroll(first.id);
-});
 function loadSongs(force){
   if(!sb){if(!songs){songs=[];if(sec==="song")renderSongs();}return;}
   if(!force&&songs&&Date.now()-sgAt<15000)return;sgAt=Date.now();
@@ -1799,7 +1711,6 @@ function sgCard(s,mine){
 }
 function renderSongs(){
   if(!songs){$("sg-count").textContent="Carregando…";loadSongs(true);}else loadSongs();
-  if(!plItems)loadPl(true);else loadPl();renderPl();
   var mine=sgMine(),composing=!mine||sgEdit;
   $("sg-mine").hidden=!mine||sgEdit;$("sg-compose").hidden=!composing;$("sg-cancel").hidden=!(mine&&sgEdit);
   $("sg-pick").hidden=!sgPick;$("sg-res").hidden=!!sgPick;
@@ -5913,7 +5824,6 @@ else{
     .on("postgres_changes",{event:"*",schema:"public",table:"bingo_players"},function(){soon(checkMe);})
     .on("postgres_changes",{event:"*",schema:"public",table:"bingo_scores"},function(){if(sec==="rua"&&!rua)soon(renderRua);else if(sec==="quiz"&&!qTimer&&(G.quiz||!G.qp))soon(drawQuiz);})
     .on("postgres_changes",{event:"*",schema:"public",table:"bingo_songs"},function(){if(sec!=="song")return;clearTimeout(sgRt);sgRt=setTimeout(function(){loadSongs(true);},300);})
-      .on("postgres_changes",{event:"*",schema:"public",table:"bingo_gi_playlist"},function(){if(sec!=="song")return;setTimeout(function(){loadPl(true);},300);})
     .on("postgres_changes",{event:"*",schema:"public",table:"bingo_mural"},function(){if(sec!=="mural")return;clearTimeout(muRt);muRt=setTimeout(function(){loadMural(true);},300);})
     .on("postgres_changes",{event:"*",schema:"public",table:"bingo_gallery_comments"},function(){if(sec!=="gallery")return;soon(function(){loadGalStats();var g=curPhoto();if(g&&!$("lb-sheet").hidden)loadCmts(g.id);});})
     .subscribe();
